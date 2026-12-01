@@ -51,6 +51,9 @@ export function Layout() {
           )}
 
           <div className="topbar-right">
+            <NavLink to="/faq" className="faq-link">
+              FAQ
+            </NavLink>
             {health.data && (
               <span
                 className={`pill ${health.data.llm_available ? "on" : ""}`}

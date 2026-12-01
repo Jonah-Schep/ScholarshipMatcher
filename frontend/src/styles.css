@@ -65,6 +65,8 @@ pre { overflow-x: auto; background: var(--surface-3); padding: 0.75rem; border-r
   padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--chip); color: var(--chip-text); white-space: nowrap; }
 .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .pill.on .dot { background: var(--accent); }
+.faq-link { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+.faq-link:hover, .faq-link.active { color: var(--text); }
 .profile-select { border-radius: 999px; padding-inline: 0.9rem; min-height: 40px; }
 
 .content { flex: 1; max-width: 1320px; width: 100%; margin: 0 auto; padding: 1.75rem 2rem 3rem; min-width: 0; }
@@ -229,6 +231,17 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .due-date small { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; }
 .due-date b { display: block; font-family: var(--display); font-size: 1.25rem; font-weight: 600; }
 .due-list span { font-weight: 600; font-size: 0.9rem; }
+
+/* ---------- faq ---------- */
+.faq { max-width: 50rem; }
+.faq h4 { margin-top: 2rem; }
+.faq details { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 0.85rem 1.1rem; }
+.faq details + details { margin-top: 0.5rem; }
+.faq details[open] > summary { color: var(--accent); }
+.faq-answer { color: var(--chip-text); }
+.faq-answer p, .faq-answer ul, .faq-answer ol { margin: 0.6rem 0 0; }
+.faq-answer li { margin: 0.3rem 0; }
 
 /* ---------- advisor ---------- */
 .essays li { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }

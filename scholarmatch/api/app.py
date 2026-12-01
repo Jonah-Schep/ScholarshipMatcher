@@ -12,11 +12,12 @@ import os
 import re
 from contextlib import asynccontextmanager
 from functools import cache
+from pathlib import Path as FsPath
 from typing import Annotated, Callable, Optional
 
 from fastapi import FastAPI, File, HTTPException, Path, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import ValidationError
 
 from .. import config, db
@@ -46,8 +47,18 @@ def cors_origins() -> list[str]:
     return [o.strip() for o in raw.split(",") if o.strip()]
 
 
-def create_app(llm: Optional[LLM] = None, as_of: Optional[Callable[[], str]] = None) -> FastAPI:
-    """`llm` defaults to the provider configured in `.env`, resolved on first use. `as_of` overrides "today" (tests)."""
+WEB_NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>ScholarMatch</title>
+<body style="font-family:system-ui;max-width:40rem;margin:4rem auto;line-height:1.5">
+<h1>The web app hasn't been built yet</h1>
+<p>Start everything with <code>python -m scholarmatch.serve</code>, which builds it for you,
+or run <code>npm run build</code> in <code>frontend/</code> and reload.</p>
+<p>The API itself is running: see <a href="/docs">/docs</a>.</p></body>"""
+
+
+def create_app(llm: Optional[LLM] = None, as_of: Optional[Callable[[], str]] = None,
+               web_dir: Optional[FsPath] = None) -> FastAPI:
+    """`llm` defaults to the provider configured in `.env`, resolved on first use. `as_of` overrides "today" (tests).
+    `web_dir` is the built web app served at / (default `config.WEB_DIST`, i.e. `frontend/dist`)."""
 
     @cache
     def get_model() -> LLM:
@@ -289,6 +300,23 @@ def create_app(llm: Optional[LLM] = None, as_of: Optional[Callable[[], str]] = N
             raise HTTPException(404, f"No scholarship {key!r}.")
         answer = ChatAgent(get_model(), p, db.latest_run(pid)).ask(key, body.question)
         return ChatOut(answer=p.show_essay_titles(answer))
+
+    # ------------------------------------------------------------------ web app
+    # The built React app is served from the same port, so one process runs everything. Registered last: every
+    # /api route and /docs wins over it. Unknown paths get index.html so the app's own routes (/p/x/matches) load.
+    dist = (web_dir or config.WEB_DIST).resolve()
+
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    def web_app(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(404, "Not found.")
+        index = dist / "index.html"
+        if not index.is_file():
+            return HTMLResponse(WEB_NOT_BUILT, status_code=503)
+        target = (dist / path).resolve()
+        if path and target.is_file() and target.is_relative_to(dist):
+            return FileResponse(target)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})   # always pick up a fresh build
 
     return app
 

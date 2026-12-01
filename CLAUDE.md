@@ -7,6 +7,8 @@ Keep it current when behaviour, commands or invariants change.
 ScholarMatch: a scholarship matcher for VA/NC/SC students. Python 3.12+, two UIs (Streamlit `app.py`; a React + TypeScript web
 app in `frontend/`) over one FastAPI HTTP API, SQLite, a supervised multi-agent LLM pipeline. Course final project (ADSAI).
 Specs: `docs/requirements.md` (numbered A1–D7), `docs/architecture.md`. Scraping rules: `scraper-brief.md`.
+Course showcase write-up: `showcase_summary.md` and `showcase/scholarmatch_overview.html`; keep them in step when the
+agent roles or pipeline change.
 
 ## Commands
 - Install: `pip install -r requirements.txt`
@@ -25,11 +27,19 @@ Specs: `docs/requirements.md` (numbered A1–D7), `docs/architecture.md`. Scrapi
   (reuse the cache), `--db`, `--json`. Uses the provider in `.env`: a full live run on VT ARC takes hours; set
   `SM_LLM_PROVIDER=offline` for the rules-only numbers.
 - Refresh the regression corpus from a real catalog: `python scripts/export_regression.py --db PATH [--dry-run]`
+- On the Mac, `python` is not on PATH: use `.venv/bin/python` everywhere above. The venv lives only in the main
+  checkout, so from a worktree under `.claude/worktrees/<name>/` use `../../../.venv/bin/python`.
 - App: `streamlit run app.py`, port 8517. Launch configs in `.claude/launch.json`: `scholarmatch` (Windows,
-  `python` on PATH) and `scholarmatch-mac` (`.venv/bin/python`, since `python` is not on PATH on the Mac).
+  `python` on PATH) and `scholarmatch-mac` (`.venv/bin/python`).
 - API: `python -m scholarmatch.api` → `http://127.0.0.1:8000` (`/docs`, `/openapi.json`); launch config
-  `scholarmatch-api`. `SM_API_HOST`, `SM_API_PORT`, `SM_API_CORS_ORIGINS` (default the Vite dev server, :5173).
-- Web app: `cd frontend && npm install && npm run dev` → http://localhost:5173 (proxies `/api` to :8000; launch config
+  `scholarmatch-api` (Windows, bare `python`) or `scholarmatch-api-mac` (`.venv/bin/python`).
+  `SM_API_HOST`, `SM_API_PORT`, `SM_API_CORS_ORIGINS` (default the Vite dev server, :5173).
+- Whole web app, one process: `python -m scholarmatch.serve` → http://127.0.0.1:8000. Runs `npm install` / `npm run build`
+  when `node_modules` or `frontend/dist` is missing or older than its inputs (`serve.needs_install` / `needs_build`),
+  then starts the API, which serves `frontend/dist` (`config.WEB_DIST`, `SM_WEB_DIST`) at every non-`/api` path with an
+  `index.html` fallback for client routes. `--no-build`, `--no-browser`, `--port N`. Launch configs `scholarmatch-app`
+  / `scholarmatch-app-mac`. The catch-all route is registered last in `create_app` and kept out of the OpenAPI schema.
+- Web app with live reload (two processes): API as above, plus `cd frontend && npm install && npm run dev` → http://localhost:5173 (proxies `/api` to :8000; launch config
   `scholarmatch-web`). `npm run build` type-checks and builds. After changing an API route or schema:
   `python scripts/export_openapi.py`, then `npm run gen:api` (regenerates `src/api/schema.d.ts`), then `npm run typecheck`.
   TypeScript stays on 5.x: `openapi-typescript` needs the JS compiler API that TypeScript 7 dropped.
@@ -41,7 +51,7 @@ Specs: `docs/requirements.md` (numbered A1–D7), `docs/architecture.md`. Scrapi
   - AcademicWorks only: `--max-details N` caps detail pages per school (rows beyond the cap stay title-only);
     `--include-ended` also fetches detail pages of ended awards.
   - Output: `data/scholarmatch.db`, `data/export/<source>.jsonl`, `data/export/combined.csv`.
-- No linter, formatter or build step is configured.
+- No Python linter, formatter or build step is configured (the only build is the web app's `npm run build`).
 - `data/` and `.env` are gitignored: a fresh clone has no catalog until `load_sample.py` or a scrape is run.
 - Config comes from `.env` (python-dotenv): `ANTHROPIC_API_KEY`, `SM_MODEL_<ROLE>`, `SM_LLM_PROVIDER=openai_compat`
   + `SM_OPENAI_*`, `SM_DB_PATH`, `SM_DATA_DIR`, `SM_MAX_LLM_CANDIDATES` (30), `SM_MAX_RESULTS` (15),
@@ -132,7 +142,7 @@ Full sequence diagram: `docs/architecture.md`.
 | Rules typed by hand from PDFs (HOPE, LIFE, Palmetto, Need-based Grant) | `manual_sources/supplements/<source>.csv`, `ingest/supplements.py`, `manual_sources/README.md` |
 | Counties, high schools, destination college, out-of-state | `extract_rules.localities` / `destination_schools` / `non_resident_required`, `hard_filter.locality_check` / `college_check` / `non_resident_check` |
 | New eligibility rule | `ingest/extract_rules.py` (regex), `models.Criteria`/`ExtractedCriteria`, `hard_filter.check`, extractor prompt |
-| Scoring weights, chance model, sort orders | `matching/rubric.py` |
+| Scoring weights, chance model, sort orders | `matching/rubric.py`; the web app's FAQ (`frontend/src/pages/FaqPage.tsx`, route `/faq`) restates these numbers and the filter/scam rules in plain language, so update it with any `RUBRIC_VERSION` bump |
 | Prompts and agent contracts | `agents/workers.py`, `models.py` |
 | How Extractor output and rule criteria are merged (grounding, union, rule fallback, `from_rules`) | `workers.to_criteria` / `HARD_FIELDS` |
 | Supervisor checks / retry policy | `agents/supervisor.py` |
@@ -156,7 +166,7 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 252 collected = 248 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Tests: 255 collected = 251 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
 - Versions: `rules-7`, `p5`, `rubric-6`, `checks-2`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
@@ -240,6 +250,7 @@ all "Verify" items D1 keeps visible (group limits, SC CHE programs for profiles 
    into XPASS.
 
 ## Conventions
-- Windows dev box (PowerShell primary; Git Bash available). Use forward-slash paths in code via `pathlib`.
+- Developed on a Windows box (PowerShell primary; Git Bash available) and a Mac (zsh, `.venv`). Use forward-slash
+  paths in code via `pathlib`.
 - Keep modules small and typed; pydantic models are the contracts between stages.
 - User-facing text: plain language, no promises about winning; the chance is always called an estimate.

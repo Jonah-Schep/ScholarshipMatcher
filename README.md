@@ -43,7 +43,21 @@ server on port 5173) change the defaults.
 
 ### Web app (React + TypeScript)
 
-`frontend/` is a custom web app on top of the API. With the API running:
+`frontend/` is a custom web app on top of the API. To run everything with one command (needs Node.js the first
+time, to build the app):
+
+```bash
+python -m scholarmatch.serve
+```
+
+It installs the npm packages and builds the app when they are missing or out of date, starts the API, which also
+serves the app, and opens http://127.0.0.1:8000. Options: `--no-build`, `--no-browser`, `--port N`.
+
+For live reload while editing the front end, run the API and the Vite dev server separately instead:
+
+```bash
+python -m scholarmatch.api
+```
 
 ```bash
 cd frontend

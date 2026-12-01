@@ -2,6 +2,18 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "scholarmatch-app",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "scholarmatch.serve", "--no-browser"],
+      "port": 8000
+    },
+    {
+      "name": "scholarmatch-app-mac",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "scholarmatch.serve", "--no-browser"],
+      "port": 8000
+    },
+    {
       "name": "scholarmatch",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "streamlit", "run", "app.py", "--server.port", "8517", "--server.headless", "true"],
@@ -16,6 +28,12 @@
     {
       "name": "scholarmatch-api",
       "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "scholarmatch.api"],
+      "port": 8000
+    },
+    {
+      "name": "scholarmatch-api-mac",
+      "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": ["-m", "scholarmatch.api"],
       "port": 8000
     },

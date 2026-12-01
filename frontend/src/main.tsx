@@ -5,6 +5,7 @@ import { Layout } from "./Layout";
 import { AdvisorPage } from "./pages/AdvisorPage";
 import { DataPage } from "./pages/DataPage";
 import { ErrorPage } from "./pages/ErrorPage";
+import { FaqPage } from "./pages/FaqPage";
 import { MatchesPage } from "./pages/MatchesPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
@@ -20,6 +21,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { path: "/", element: <StartPage /> },
+      { path: "/faq", element: <FaqPage /> },
       { path: "/p/:pid", element: <Navigate to="matches" replace /> },
       { path: "/p/:pid/profile", element: <ProfilePage /> },
       { path: "/p/:pid/matches", element: <MatchesPage /> },

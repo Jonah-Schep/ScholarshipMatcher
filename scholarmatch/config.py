@@ -16,6 +16,8 @@ DATA_DIR = Path(os.environ.get("SM_DATA_DIR", ROOT / "data"))
 DB_PATH = Path(os.environ.get("SM_DB_PATH", DATA_DIR / "scholarmatch.db"))
 CACHE_DIR = DATA_DIR / "http_cache"      # raw HTML / JSON from scrapers
 EXPORT_DIR = DATA_DIR / "export"         # per-source JSONL + combined CSV
+FRONTEND_DIR = ROOT / "frontend"
+WEB_DIST = Path(os.environ.get("SM_WEB_DIST", FRONTEND_DIR / "dist"))   # built web app the API serves at /
 
 # --- Scope -------------------------------------------------------------------
 STATES_IN_SCOPE = ("VA", "NC", "SC")

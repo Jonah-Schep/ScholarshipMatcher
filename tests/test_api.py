@@ -250,3 +250,56 @@ def test_for_display_maps_every_agent_text_field():
                    exclusions=[Exclusion(scholarship_key="k2", name="m", stage="fuzzy_filter", reason="Essay 1 off")],
                    stats={}, created_at="")
     assert exclusions_for_display(p, run)[0].reason == "“mine.txt” off"
+
+
+# ---------------------------------------------------------------- one-port web app (python -m scholarmatch.serve)
+def _dist(tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><div id=root></div>")
+    (dist / "assets" / "app.js").write_text("console.log(1)")
+    (tmp_path / "secret.txt").write_text("outside dist")
+    return dist
+
+
+def test_api_serves_built_web_app(tmp_path):
+    c = TestClient(create_app(llm=OfflineLLM(), as_of=lambda: AS_OF, web_dir=_dist(tmp_path)))
+    assert "id=root" in c.get("/").text
+    assert "id=root" in c.get("/p/t1/matches").text                 # the app's own routes load index.html
+    assert c.get("/faq").headers["cache-control"] == "no-cache"
+    assert c.get("/assets/app.js").text == "console.log(1)"
+    assert "outside dist" not in c.get("/..%2Fsecret.txt").text      # never serves files outside dist
+    assert c.get("/api/health").json()["catalog_total"] >= 0         # API routes still win
+    r = c.get("/api/no-such-route")
+    assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")
+    assert c.get("/docs").status_code == 200
+    assert all(not p.startswith("/{") for p in c.get("/openapi.json").json()["paths"])   # schema unchanged
+
+
+def test_unbuilt_web_app_says_how_to_build(tmp_path):
+    c = TestClient(create_app(llm=OfflineLLM(), as_of=lambda: AS_OF, web_dir=tmp_path / "missing"))
+    r = c.get("/")
+    assert r.status_code == 503 and "scholarmatch.serve" in r.text
+    assert c.get("/api/meta").status_code == 200
+
+
+def test_serve_rebuilds_only_when_sources_change(tmp_path):
+    import os
+    from scholarmatch.serve import needs_build, needs_install
+    fe, dist = tmp_path / "frontend", tmp_path / "frontend" / "dist"
+    (fe / "src").mkdir(parents=True)
+    (fe / "src" / "main.tsx").write_text("x")
+    (fe / "package-lock.json").write_text("{}")
+    assert needs_install(fe) and needs_build(fe, dist)
+    (fe / "node_modules").mkdir()
+    (fe / "node_modules" / ".package-lock.json").write_text("{}")
+    dist.mkdir()
+    (dist / "index.html").write_text("built")
+    old = (fe / "src" / "main.tsx").stat().st_mtime - 100
+    for f in (fe / "src" / "main.tsx", fe / "package-lock.json"):
+        os.utime(f, (old, old))
+    assert not needs_install(fe) and not needs_build(fe, dist)
+    os.utime(fe / "src" / "main.tsx", (old + 200, old + 200))         # a source edited after the build
+    assert needs_build(fe, dist) and not needs_install(fe)
+    os.utime(fe / "package-lock.json", (old + 300, old + 300))        # dependencies changed after the install
+    assert needs_install(fe)
