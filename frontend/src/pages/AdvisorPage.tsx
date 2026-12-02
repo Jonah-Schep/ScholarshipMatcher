@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, unwrap } from "../api/client";
+import { useApp } from "../Layout";
 import { errorText, useLoad } from "../lib";
+
+const STARTERS = ["What should I do first?", "Which of my essays could I reuse?", "Why did this get its score?"];
 
 type Turn = { id: number; role: string; content: string };
 
 export function AdvisorPage() {
   const { pid = "", key: rawKey } = useParams();
   const navigate = useNavigate();
+  const { health } = useApp();
 
   // The scholarships worth asking about: the latest matches plus anything saved.
   const options = useLoad(async () => {
@@ -47,9 +51,9 @@ export function AdvisorPage() {
     end.current?.scrollIntoView({ block: "end" });
   }, [history.data, pending]);
 
-  async function ask(e: React.FormEvent) {
+  async function ask(e: React.FormEvent, asked?: string) {
     e.preventDefault();
-    const q = question.trim();
+    const q = (asked ?? question).trim();
     if (!q || !key) return;
     setPending(q);
     setQuestion("");
@@ -69,14 +73,30 @@ export function AdvisorPage() {
   if (options.data && options.data.size === 0 && !rawKey) // a link to one scholarship still opens its chat
     return (
       <section>
-        <h2>Ask the advisor</h2>
-        <p>Find matches first, then pick one to ask about.</p>
+        <div className="page-head">
+          <h2>Ask the advisor</h2>
+        </div>
+        <div className="empty">
+          <h3>No scholarships to ask about yet</h3>
+          <p>Find your matches first, then pick one to ask about.</p>
+          <Link className="button primary" to={`/p/${pid}/matches`}>
+            Go to matches
+          </Link>
+        </div>
       </section>
     );
 
   return (
     <section className="advisor">
-      <h2>Ask the advisor</h2>
+      <div className="page-head">
+        <h2>Ask the advisor</h2>
+      </div>
+      {!health.llm_available && (
+        <div className="notice info">
+          AI chat is off (rule-based mode). Asking still works: you get what the app already knows about the award, its
+          score breakdown and any Verify notes.
+        </div>
+      )}
       <label className="field">
         <span>Scholarship</span>
         <select
@@ -96,6 +116,20 @@ export function AdvisorPage() {
       </p>
 
       <div className="chat">
+        {history.data?.length === 0 && !pending && (
+          <div className="chat-empty">
+            Not sure where to start? Try one of these:
+            <ul>
+              {STARTERS.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={(e) => void ask(e, q)}>
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {(history.data ?? []).map((t) => (
           <div key={t.id} className={`bubble ${t.role}`}>
             {t.content}

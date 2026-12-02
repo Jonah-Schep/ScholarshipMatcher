@@ -209,10 +209,11 @@ export function MatchesPage() {
       <div className="hero">
         <div className="hero-top">
           <div className="hero-title">
-            <p>{firstName ? `Hi ${firstName}` : "Your matches"}</p>
             <h1>
               {v
-                ? `${v.total_results} scholarship${v.total_results === 1 ? "" : "s"} you qualify for`
+                ? firstName
+                  ? `${firstName}, you qualify for ${v.total_results} scholarship${v.total_results === 1 ? "" : "s"}`
+                  : `${v.total_results} scholarship${v.total_results === 1 ? "" : "s"} you qualify for`
                 : "Find scholarships you can win"}
             </h1>
           </div>
@@ -272,8 +273,13 @@ export function MatchesPage() {
               <>
                 <div className="toolbar">
                   {FILTERS.map(([f, label]) => (
-                    <button key={f} className="chip-btn" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                      {label} {count(f)}
+                    <button
+                      key={f}
+                      className={`chip-btn ${count(f) === 0 ? "zero" : ""}`}
+                      aria-pressed={filter === f}
+                      onClick={() => setFilter(f)}
+                    >
+                      {label} <span className="count">{count(f)}</span>
                     </button>
                   ))}
                   <button
@@ -293,7 +299,17 @@ export function MatchesPage() {
                   </label>
                 </div>
                 {shown.length === 0 ? (
-                  <p className="muted">No matches in this view.</p>
+                  <div className="empty" style={{ marginTop: "1.1rem" }}>
+                    <p>No matches in this view.</p>
+                    <button
+                      onClick={() => {
+                        setFilter("all");
+                        setHideUnverified(false);
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </div>
                 ) : (
                   <div className="cards">
                     {shown.map((r) => (

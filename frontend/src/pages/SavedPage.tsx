@@ -33,8 +33,21 @@ export function SavedPage() {
   const items = saved.data ?? [];
   return (
     <section>
-      <h2>Saved scholarships</h2>
-      {!saved.loading && items.length === 0 && <p>Nothing saved yet. Press Save on a match to keep it here.</p>}
+      <div className="page-head">
+        <h2>Saved scholarships</h2>
+        {items.length > 0 && (
+          <p className="muted small">Track where each application stands. Notes save when you leave the field.</p>
+        )}
+      </div>
+      {!saved.loading && items.length === 0 && (
+        <div className="empty">
+          <h3>Nothing saved yet</h3>
+          <p>Press the bookmark on a match to keep it here, with a status and your own notes.</p>
+          <Link className="button primary" to={`/p/${pid}/matches`}>
+            Go to matches
+          </Link>
+        </div>
+      )}
       {items.map((it) => {
         const snap = it.snapshot as { name?: string; url?: string; amount_display?: string; deadline?: string | null };
         return (

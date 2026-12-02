@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-02T00:47:04.854Z",
+        "reason": "project decision: CLAUDE.md records the 'Commons · Ink' theme with Fraunces + Inter self-hosted (2026-11-18); polish preserves the incumbent world"
+      }
+    ]
+  }
+}

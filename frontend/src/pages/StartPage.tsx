@@ -19,11 +19,11 @@ export function StartPage() {
     <section className="stack">
       <div className="hero">
         <div className="hero-title">
-          <p>VA · NC · SC</p>
           <h1>Scholarships you can actually win</h1>
         </div>
-        <p className="muted" style={{ maxWidth: 620, margin: "0.9rem 0 0" }}>
-          Rules check every listing first, then AI reviewers explain each real match. Your profile stays on this computer.
+        <p className="hero-lede">
+          For students in Virginia, North Carolina and South Carolina. Rules check every listing first, then AI reviewers
+          explain each real match. Your profile stays on this computer.
         </p>
       </div>
 
@@ -34,7 +34,11 @@ export function StartPage() {
             <div className="profile-list">
               {profiles.map((p) => (
                 <Link key={p} to={`/p/${p}/matches`}>
-                  {p}
+                  <span>{p}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
                 </Link>
               ))}
             </div>

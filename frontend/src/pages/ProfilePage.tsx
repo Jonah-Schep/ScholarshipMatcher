@@ -168,12 +168,14 @@ export function ProfilePage() {
   if (loaded.error) return <div className="notice error">{loaded.error}</div>;
 
   return (
-    <section>
-      <h2>Your profile {exists ? "" : <span className="muted small">(new: “{pid}”)</span>}</h2>
-      <p className="muted small">
-        Stored only on this computer. Name, exact location and demographics are used by local rule checks and are never
-        sent to an AI model.
-      </p>
+    <section className="profile">
+      <div className="page-head">
+        <h2>Your profile {exists ? "" : <span className="muted small">(new: “{pid}”)</span>}</h2>
+        <p className="muted small">
+          Stored only on this computer. Name, exact location and demographics are used by local rule checks and are
+          never sent to an AI model.
+        </p>
+      </div>
 
       <form onSubmit={save} className="stack">
         <div className="grid3">
@@ -393,7 +395,7 @@ export function ProfilePage() {
         </details>
 
         {error && <div className="notice error">{error}</div>}
-        <div className="row">
+        <div className="row form-actions">
           <button type="submit" className="primary" disabled={!!busy}>
             Save profile
           </button>
@@ -413,9 +415,12 @@ export function ProfilePage() {
           <ul className="plain essays">
             {essays.map((e) => (
               <li key={e.index}>
-                <strong>{e.title}</strong> <span className="muted small">· {e.chars} characters</span>
-                {e.themes.length > 0 && <div className="small">Themes: {e.themes.join(" · ")}</div>}
-                <button className="link" onClick={() => removeEssay(e.index)}>
+                <div>
+                  <strong>{e.title}</strong>{" "}
+                  <span className="muted small">· {e.chars.toLocaleString("en-US")} characters</span>
+                  {e.themes.length > 0 && <div className="small muted">Themes: {e.themes.join(" · ")}</div>}
+                </div>
+                <button className="link" onClick={() => removeEssay(e.index)} aria-label={`Remove ${e.title}`}>
                   Remove
                 </button>
               </li>

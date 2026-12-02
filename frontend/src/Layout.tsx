@@ -123,7 +123,11 @@ export function Layout() {
               Catalog: {health.data.catalog_total.toLocaleString("en-US")} scholarships
               {health.data.catalog_updated && ` · updated ${health.data.catalog_updated.slice(0, 10)}`} · VA · NC · SC
             </span>
-            <span>Your profile stays on this computer.</span>
+            <span>
+              {/* The topbar's mode pill has no room on a phone; say it here instead. */}
+              <span className="mobile-only">{health.data.llm_available ? "AI review on" : "Rule-based mode"} · </span>
+              Your profile stays on this computer.
+            </span>
           </div>
         </footer>
       )}
