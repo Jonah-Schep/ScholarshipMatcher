@@ -14,12 +14,15 @@ export function ResultCard({
   r,
   pid,
   asOf,
+  reviewCap,
   saved,
   onToggleSave,
 }: {
   r: MatchResult;
   pid: string;
   asOf: string;
+  /** How many items the AI reviewers read in this run (for the note on items below that cap). */
+  reviewCap: number;
   saved: boolean;
   onToggleSave: () => void;
 }) {
@@ -37,8 +40,8 @@ export function ResultCard({
     <article className="match">
       <div className="match-head">
         <div>
-          <span className={`fit ${j?.fit === "strong" ? "strong" : ""}`}>
-            {fitLabel(r)} · {Math.round(r.match_score)}
+          <span className={`fit ${j?.fit === "strong" && !r.below_cap ? "strong" : ""} ${r.below_cap ? "rules" : ""}`}>
+            {r.below_cap ? "Rules only" : fitLabel(r)} · {Math.round(r.match_score)}
           </span>
           <h3>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</h3>
           <p className="sub">
@@ -79,6 +82,12 @@ export function ResultCard({
 
       <details>
         <summary>Why this match</summary>
+        {r.below_cap && (
+          <p className="small rules-note">
+            Not reviewed by the AI agents: it ranked below the top {reviewCap} on the rule-based pre-score. The fit,
+            score and chance below come from the rules alone.
+          </p>
+        )}
         {j?.summary && <p className="small">{j.summary}</p>}
         {flags.length > 0 && (
           <ul className="flags">

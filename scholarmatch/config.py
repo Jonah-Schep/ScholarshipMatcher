@@ -34,9 +34,12 @@ RUBRIC_VERSION = "rubric-6"
 # Supervisor acceptance checks (quote length, criterion relevance, the held-out drop check). They change which agent
 # answers are accepted, so they are part of the run fingerprint too.
 CHECKS_VERSION = "checks-2"
+# Which eligible scholarships a run returns. pipeline-2 (2026-12-01): scholarships ranked below the AI-review cap are
+# returned as rule-scored results (`MatchResult.below_cap`) instead of being excluded; rule-based mode is not capped.
+PIPELINE_VERSION = "pipeline-2"
 
 # --- Pipeline knobs (all deterministic) --------------------------------------
-MAX_LLM_CANDIDATES = int(os.environ.get("SM_MAX_LLM_CANDIDATES", 30))  # cost cap per run
+MAX_LLM_CANDIDATES = int(os.environ.get("SM_MAX_LLM_CANDIDATES", 30))  # AI-review cap per run; the rest stay rule-scored
 MAX_RESULTS = int(os.environ.get("SM_MAX_RESULTS", 15))                # shown to student
 MAX_SUPERVISOR_ROUNDS = 2      # worker retries before the supervisor fails safe
 LLM_WORKERS = int(os.environ.get("SM_LLM_WORKERS", 6))

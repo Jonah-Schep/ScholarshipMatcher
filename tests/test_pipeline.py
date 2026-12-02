@@ -329,3 +329,42 @@ def test_eval_agents_compares_rules_single_agent_and_pipeline(tmp_path, capsys):
     assert set(data["pipeline"]["profiles"]) == {"maya", "sam"}
     text = capsys.readouterr().out
     assert "inel_top10" in text and "pipeline:" in text
+
+
+def test_items_below_the_review_cap_stay_in_the_results(catalog, profile, monkeypatch):
+    """pipeline-2: the AI-review cap limits agent calls, never what the student sees."""
+    from scholarmatch import config
+    monkeypatch.setattr(config, "MAX_LLM_CANDIDATES", 2)
+    llm = FakeLLM()
+    run = Supervisor(llm).run(profile, AS_OF)
+    uncapped = Supervisor(OfflineLLM()).run(profile, AS_OF)
+    below = [r for r in run.results if r.below_cap]
+    assert run.stats["reviewed"] == 2 and run.stats["below_cap"] == len(below) == run.stats["eligible"] - 2
+    assert below and all(r.mode == "heuristic" for r in below)
+    assert not any(e.stage == "cap" for e in run.exclusions)
+    # every scholarship the rules let through is either reviewed or listed below the cap: nothing is cut
+    assert {r.scholarship_key for r in run.results} | {e.scholarship_key for e in run.exclusions
+                                                       if e.stage in ("fuzzy_filter", "hard_filter")} >= set(keys(uncapped))
+    # agents never saw the listings below the cap
+    for r in below:
+        assert not any(r.name in prompt for prompt in llm.prompts)
+    # reviewed items come first in every sort order
+    for order in rubric.SORTS:
+        flags = [r.below_cap for r in rubric.sort_results(run.results, order)]
+        assert flags == sorted(flags), order
+
+
+def test_rule_based_mode_is_not_capped(catalog, profile, monkeypatch):
+    from scholarmatch import config
+    full = Supervisor(OfflineLLM()).run(profile, AS_OF)
+    monkeypatch.setattr(config, "MAX_LLM_CANDIDATES", 1)
+    capped = Supervisor(OfflineLLM()).run(profile, AS_OF, force=True)
+    assert keys(capped) == keys(full) and not any(r.below_cap for r in capped.results)
+
+
+def test_pipeline_version_is_in_the_fingerprint(catalog, profile, monkeypatch):
+    from scholarmatch import config
+    sup = Supervisor(OfflineLLM())
+    before = sup.fingerprint(profile, AS_OF)
+    monkeypatch.setattr(config, "PIPELINE_VERSION", "pipeline-x")
+    assert sup.fingerprint(profile, AS_OF) != before

@@ -122,7 +122,8 @@ function useRunJob(pid: string, onDone: () => void) {
 }
 
 type Filter = "all" | "strong" | "soon" | "quick";
-const ALL_RESULTS = 500; // the cards are filtered here, so load the whole run
+const ALL_RESULTS = 5000; // the cards are filtered here, so load the whole run
+const PAGE = 24; // cards drawn at a time; "Show more" adds the next page
 
 const FILTERS: [Filter, string][] = [
   ["all", "All"],
@@ -138,6 +139,8 @@ export function MatchesPage() {
   const [hideUnverified, setHideUnverified] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [force, setForce] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [filter, sort, hideUnverified]);
   const known = profiles.includes(pid);
 
   const run = useLoad(async (): Promise<RunView | null> => {
@@ -196,6 +199,23 @@ export function MatchesPage() {
   };
   const count = (f: Filter) => results.filter(tests[f]).length;
   const shown = results.filter(tests[filter]);
+  // The API lists items the agents reviewed before items ranked below the AI-review cap (`below_cap`), in every sort.
+  const visible = shown.slice(0, limit);
+  const reviewedCards = visible.filter((r) => !r.below_cap);
+  const ruleCards = visible.filter((r) => r.below_cap);
+  const belowCap = results.filter((r) => r.below_cap).length;
+  const reviewedCount = Number(v?.stats.reviewed ?? 0);
+  const card = (r: MatchResult) => (
+    <ResultCard
+      key={r.scholarship_key}
+      r={r}
+      pid={pid}
+      asOf={asOf}
+      reviewCap={reviewedCount}
+      saved={savedKeys.has(r.scholarship_key)}
+      onToggleSave={() => toggleSave(r.scholarship_key)}
+    />
+  );
   const reuse = results.filter((r) => r.judgement?.essay_reuse === "full" || r.judgement?.essay_reuse === "partial").length;
   const upcoming = results
     .filter((r) => r.deadline)
@@ -235,7 +255,8 @@ export function MatchesPage() {
           </label>
           {v && (
             <span className="hero-meta">
-              {v.review_mode} · {shortDate(v.as_of)}
+              {v.review_mode}
+              {belowCap > 0 && ` · ${belowCap} more by rules only`} · {shortDate(v.as_of)}
               {v.stale && <span className="stale"> · profile or catalog changed, refresh</span>}
             </span>
           )}
@@ -311,18 +332,32 @@ export function MatchesPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="cards">
-                    {shown.map((r) => (
-                      <ResultCard
-                        key={r.scholarship_key}
-                        r={r}
-                        pid={pid}
-                        asOf={asOf}
-                        saved={savedKeys.has(r.scholarship_key)}
-                        onToggleSave={() => toggleSave(r.scholarship_key)}
-                      />
-                    ))}
-                  </div>
+                  <>
+                    {reviewedCards.length > 0 && <div className="cards">{reviewedCards.map(card)}</div>}
+                    {ruleCards.length > 0 && (
+                      <section aria-labelledby="rules-only-head" className="rules-only">
+                        <div className="rules-only-head">
+                          <h3 id="rules-only-head">Checked by rules only</h3>
+                          <p className="muted small">
+                            These pass every rule check but ranked below the top {reviewedCount} that the AI reviewers
+                            read, so their fit and chance come from the rules alone. Open the listing to judge the fit
+                            yourself.
+                          </p>
+                        </div>
+                        <div className="cards">{ruleCards.map(card)}</div>
+                      </section>
+                    )}
+                    {shown.length > visible.length && (
+                      <div className="show-more">
+                        <button onClick={() => setLimit((n) => n + PAGE)}>
+                          Show {Math.min(PAGE, shown.length - visible.length)} more
+                        </button>
+                        <span className="muted small">
+                          {visible.length} of {shown.length} shown
+                        </span>
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}

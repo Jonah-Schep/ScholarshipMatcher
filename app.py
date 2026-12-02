@@ -229,11 +229,14 @@ def page_matches(pid: str) -> None:
     st.dataframe(pd.DataFrame([{
         "Scholarship": r.name, "Match": r.match_score, "Est. chance": r.win_probability, "Effort (h)": r.effort_hours,
         "Award": r.amount_display, "Expected value": r.expected_value, "Deadline": r.deadline or "—",
-        "Fit": r.judgement.fit if r.judgement else "", "From": r.source} for r in results]),
+        "Fit": "rules only" if r.below_cap else r.judgement.fit if r.judgement else "", "From": r.source} for r in results]),
         hide_index=True, width="stretch",
         column_config={"Match": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f"),
                        "Est. chance": st.column_config.NumberColumn(format="percent"),
                        "Expected value": st.column_config.NumberColumn(format="dollar")})
+    if s.get("below_cap"):
+        st.caption(f"{s['below_cap']} matches ranked below the top {s['reviewed']} the AI reviewers read; they are "
+                   "listed after the reviewed ones, scored by the rules alone.")
     st.caption("**Est. chance** is a rough estimate from who can apply, how many awards exist and your fit — not a "
                "statistic. **Expected value** = chance × award.")
 
@@ -275,6 +278,9 @@ def result_card(pid: str, p: StudentProfile, r: MatchResult, rank: int, is_saved
         m[3].metric("Award", money(r.amount_value) if r.amount_value else "Varies")
         m[4].metric("Expected value", money(r.expected_value))
         m[5].metric("Deadline", r.deadline or "Not listed")
+        if r.below_cap:
+            st.caption("Checked by rules only: it ranked below the AI-review cap on the rule-based pre-score, so the "
+                       "agents never read it. Fit, score and chance come from the rules alone.")
         if r.judgement and r.judgement.summary:
             st.write(r.judgement.summary)
         for f in r.flags:

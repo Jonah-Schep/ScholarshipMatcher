@@ -75,7 +75,7 @@ Then open http://localhost:5173. See [frontend/README.md](frontend/README.md).
 | `SM_MODEL_EXTRACTOR` / `_FILTER` / `_SCORER` / `_VERIFIER` / `_CHAT` | Per-role model override, e.g. a cheaper model for extraction and screening. |
 | `SM_LLM_PROVIDER=openai_compat` + `SM_OPENAI_BASE_URL`, `SM_OPENAI_API_KEY`, `SM_OPENAI_MODEL` | Use any OpenAI-compatible endpoint instead (e.g. a university-hosted gateway). |
 | `SCRAPER_CONTACT_EMAIL` | Required before scraping; goes in the User-Agent. |
-| `SM_MAX_LLM_CANDIDATES` (30), `SM_MAX_RESULTS` (15) | Cost cap per run and list length. |
+| `SM_MAX_LLM_CANDIDATES` (30), `SM_MAX_RESULTS` (15) | How many matches the AI agents review per run (the rest stay listed, rule-scored), and the API's default list length. |
 
 Rough cost per match run with agents on: up to 30 scholarships × about 4 calls each on the first run;
 repeat runs are served from the cache.

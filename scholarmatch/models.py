@@ -315,12 +315,15 @@ class MatchResult(BaseModel):
     application_method: str = "unknown"
     flags: list[str] = Field(default_factory=list)   # e.g. "verify eligibility: GPA not stated"
     mode: Literal["llm", "heuristic"] = "llm"
+    # Eligible by the rules but ranked below the AI-review cap (SM_MAX_LLM_CANDIDATES), so scored by rules alone and
+    # never shown to an agent. Listed after every reviewed item in any sort order.
+    below_cap: bool = False
 
 
 class Exclusion(BaseModel):
     scholarship_key: str
     name: str
-    stage: Literal["sql", "hard_filter", "fuzzy_filter", "preference", "cap"]
+    stage: Literal["sql", "hard_filter", "fuzzy_filter", "preference", "cap"]   # "cap": runs before pipeline-2 only
     reason: str
 
 

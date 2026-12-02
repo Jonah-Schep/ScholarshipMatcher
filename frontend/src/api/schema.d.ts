@@ -540,6 +540,11 @@ export interface components {
              * @enum {string}
              */
             mode: "llm" | "heuristic";
+            /**
+             * Below Cap
+             * @default false
+             */
+            below_cap: boolean;
         };
         /**
          * Meta

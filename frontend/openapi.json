@@ -1489,6 +1489,11 @@
       ],
       "title": "Mode",
       "default": "llm"
+     },
+     "below_cap": {
+      "type": "boolean",
+      "title": "Below Cap",
+      "default": false
      }
     },
     "type": "object",

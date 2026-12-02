@@ -12,7 +12,7 @@ scrapers/ ──► ingest (scam screen + rule extraction) ──► SQLite cata
 Streamlit app ── profile ──► Supervisor ─────────────────────┤
      ▲                          │  1 SQL filter              │
      │                          │  2 rule checks (pass/fail/unknown)
-     │                          │  3 preference filter, pre-rank, cap at 30
+     │                          │  3 preference filter, pre-rank, top 30 to agents (rest kept, rule-scored)
      │                          │  4 per scholarship, in parallel:
      │                          │       Extractor ─► re-check rules ─► Filter ─► Scorer ⇄ Verifier
      │                          │  5 rubric math (code) ─► MatchRun (stored, fingerprinted)
@@ -56,7 +56,7 @@ sequenceDiagram
     else new inputs
         Sup->>DB: SQL filter (scam, deadline, state/school, loans, GPA)
         DB-->>Sup: candidates + exclusion counts
-        Sup->>Sup: rule checks pass/fail/unknown, preferences, pre-rank, cap at 30
+        Sup->>Sup: rule checks pass/fail/unknown, preferences, pre-rank, top 30 to agents (rest kept as below_cap)
         par for each shortlisted scholarship
             loop max 2 rounds
                 Sup->>Ext: listing text (redacted profile not needed)

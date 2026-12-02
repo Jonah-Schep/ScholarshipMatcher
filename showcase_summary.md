@@ -42,7 +42,7 @@ Pattern: orchestrator-workers with a deterministic code supervisor, run as a per
 
 1. Trigger: the student saves a profile and presses "Find my scholarships".
 2. Fingerprint check: identical inputs return the stored result.
-3. Deterministic filter: SQL removes scams, past deadlines, wrong states, loans and GPA misses; rule checks mark pass, fail or unknown; the top 30 go on.
+3. Deterministic filter: SQL removes scams, past deadlines, wrong states, loans and GPA misses; rule checks mark pass, fail or unknown; the top 30 go on to the agents, and the rest stay in the list scored by rules alone.
 4. Extract: an unquoted rule is sent back once, then replaced by the rule-based value; rule checks re-run.
 5. Filter: a drop without a quote is retried, then becomes "uncertain" and the scholarship stays.
 6. Score and verify (reflection loop): the Scorer rates fit, the Supervisor checks quotes and evidence, the Verifier tries to disprove each claim. Disagreement sends feedback back.

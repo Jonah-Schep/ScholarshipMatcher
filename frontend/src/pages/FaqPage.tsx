@@ -189,9 +189,10 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         q: "What is the difference between “AI review on” and “Rule-based mode”?",
         a: (
           <p>
-            Both decide who qualifies with the same fixed rules. With AI review on, the best candidates are also read by
-            AI agents that look for requirements the rules missed and judge your fit, and the Advisor can answer
-            questions. In rule-based mode no AI is used: matching still works, fit comes from keyword overlap, and the
+            Both decide who qualifies with the same fixed rules. With AI review on, the best 30 candidates (by rule
+            score) are also read by AI agents that look for requirements the rules missed and judge your fit, and the
+            Advisor can answer questions. Everything else that passes the rules stays in your list too, after the
+            reviewed ones, under "Checked by rules only". In rule-based mode no AI is used: matching still works, fit comes from keyword overlap, and the
             Advisor shows the stored details instead of chatting. The pill in the top bar shows which mode is active.
           </p>
         ),

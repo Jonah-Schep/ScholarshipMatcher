@@ -69,7 +69,9 @@ Match: `Supervisor.run(profile)` in `agents/supervisor.py`:
 1. `fingerprint` (profile, catalog version, date, all version constants, provider, per-role models, candidate cap) → if a stored `MatchRun` matches, it is
    returned unchanged (`force=True` skips this). Agent responses are also cached in the DB by prompt, so a
    forced re-run with unchanged prompts makes no new LLM calls.
-2. SQL filter (scam, deadline, state/school, loans, GPA) → `hard_filter.check` pass/fail/unknown → pre-rank → cap at `SM_MAX_LLM_CANDIDATES`.
+2. SQL filter (scam, deadline, state/school, loans, GPA) → `hard_filter.check` pass/fail/unknown → pre-rank → the top
+   `SM_MAX_LLM_CANDIDATES` go to the agents. The rest stay in the results with their rule score, `MatchResult.below_cap`
+   set; `rubric.sort_results` lists them after every reviewed item in any order. Rule-based mode is not capped.
 3. For each shortlisted scholarship (in parallel across scholarships): Extractor (criteria + quotes, grounded) → rule re-check →
    Filter (keep/drop/uncertain; a drop must quote the listing) → Scorer (fit category + evidence) → Verifier
    (tries to disprove each claim, never sees the Scorer's reasoning, runs on a different model by default). Each loop
@@ -108,7 +110,8 @@ Full sequence diagram: `docs/architecture.md`.
    `test_no_pii_reaches_agents` must keep passing.
 7. **One scholarship per agent call**, prompts built with `llm.dumps` (sorted keys) so cache keys are stable.
 8. **Consistency.** Anything that can change an answer must be in `Supervisor.fingerprint`. Changing a
-   prompt → bump `config.PROMPT_VERSION`; changing rule extraction → bump `config.RULES_VERSION`; changing a
+   prompt → bump `config.PROMPT_VERSION`; changing rule extraction → bump `config.RULES_VERSION`; changing which candidates a run returns → bump
+   `config.PIPELINE_VERSION`; changing a
    Supervisor acceptance check (`drop_problem`, `_score_problems`, `_objections`, `MIN_EVIDENCE_QUOTE_CHARS`) → bump
    `config.CHECKS_VERSION`.
 9. **Catalog rows are never deleted**; ended awards are filtered at query time.
@@ -166,8 +169,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 255 collected = 251 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-7`, `p5`, `rubric-6`, `checks-2`.
+- Tests: 258 collected = 254 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-7`, `p5`, `rubric-6`, `checks-2`, `pipeline-2`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.

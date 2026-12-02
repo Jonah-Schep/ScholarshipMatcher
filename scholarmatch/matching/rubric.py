@@ -285,4 +285,5 @@ SORTS = {  # label -> (key function, reverse). Ties always break on name then ke
 def sort_results(results: list[MatchResult], order: str) -> list[MatchResult]:
     key, reverse = SORTS[order]
     ordered = sorted(results, key=lambda r: (r.name.lower(), r.scholarship_key))     # deterministic tie-break
-    return sorted(ordered, key=key, reverse=reverse)                                  # stable sort keeps it
+    ordered = sorted(ordered, key=key, reverse=reverse)                               # stable sort keeps it
+    return sorted(ordered, key=lambda r: r.below_cap)    # items the agents never saw come after every reviewed one

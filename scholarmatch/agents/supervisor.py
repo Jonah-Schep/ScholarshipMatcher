@@ -96,7 +96,8 @@ class Supervisor:
     def fingerprint(self, p: StudentProfile, as_of: str) -> str:
         models = {r: self.llm.model(r) for r in config.ROLES}
         return sha(p.model_dump(), db.catalog_version(), as_of, config.RULES_VERSION, config.PROMPT_VERSION,
-                   config.RUBRIC_VERSION, config.CHECKS_VERSION, config.MIN_EVIDENCE_QUOTE_CHARS, self.llm.name,
+                   config.RUBRIC_VERSION, config.CHECKS_VERSION, config.PIPELINE_VERSION,
+                   config.MIN_EVIDENCE_QUOTE_CHARS, self.llm.name,
                    models, config.MAX_LLM_CANDIDATES)[:20]
 
     def run(self, p: StudentProfile, as_of: Optional[str] = None, force: bool = False,
@@ -134,13 +135,15 @@ class Supervisor:
             pre = rubric.build_result(s, c, p, checks, rubric.heuristic_judgement(s, c, p), "heuristic", flags)
             candidates.append({"s": s, "c": c, "hash": row["content_hash"], "pre": pre, "flags": flags})
 
-        # Deterministic pre-rank caps LLM spend; ties break on key so the cut is stable.
+        # Deterministic pre-rank caps LLM spend; ties break on key so the cut is stable. Items below the cap are not
+        # hidden: they stay in the results with their rule-based score, marked `below_cap` (pipeline-2).
         candidates.sort(key=lambda d: (-d["pre"].match_score, d["s"].key))
-        shortlist, overflow = candidates[:config.MAX_LLM_CANDIDATES], candidates[config.MAX_LLM_CANDIDATES:]
-        for d in overflow:
-            exclusions.append(Exclusion(scholarship_key=d["s"].key, name=d["s"].name, stage="cap",
-                                        reason=f"Eligible, but ranked below the top {config.MAX_LLM_CANDIDATES} on the pre-score."))
-        self._audit("supervisor", "shortlist", {"eligible": len(candidates), "shortlisted": len(shortlist)})
+        if self.mode == "heuristic":                  # no agent calls to cap
+            shortlist, overflow = candidates, []
+        else:
+            shortlist, overflow = candidates[:config.MAX_LLM_CANDIDATES], candidates[config.MAX_LLM_CANDIDATES:]
+        self._audit("supervisor", "shortlist", {"eligible": len(candidates), "shortlisted": len(shortlist),
+                                                "below_cap": len(overflow)})
         say(f"Shortlisted {len(shortlist)} of {len(candidates)} eligible scholarships…", 0.08)
 
         results: list[MatchResult] = []
@@ -167,12 +170,14 @@ class Supervisor:
                     else:
                         results.append(out)
 
+        results += [d["pre"].model_copy(update={"below_cap": True}) for d in overflow]
         results = rubric.sort_results(results, "Best overall match")
         exclusions.sort(key=lambda e: (e.stage, e.scholarship_key))
         run = MatchRun(run_id=self.run_id, profile_id=p.profile_id, as_of=as_of, fingerprint=fp, mode=self.mode,
                        results=results, exclusions=exclusions,
                        stats={"catalog": db.catalog_stats()["total"], "sql_excluded": sql_counts,
                               "after_sql": len(rows), "eligible": len(candidates), "reviewed": len(shortlist),
+                              "below_cap": len(overflow),
                               "matched": len(results), "llm": dict(self.llm.usage), "provider": self.llm.name},
                        created_at=now_iso())
         db.save_run(run)
