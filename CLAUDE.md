@@ -172,8 +172,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 264 collected = 260 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-12`, `p5`, `rubric-7`, `checks-2`, `pipeline-4`.
+- Tests: 265 collected = 261 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-13`, `p5`, `rubric-7`, `checks-2`, `pipeline-4`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.
@@ -201,7 +201,10 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
     field hit passes. Units nested in one sentence ("College of X … Department of Y", "College of X, School of Y")
     count only by the narrowest one (`extract_rules.unit_chain_fields`, rules-8); units joined by "or"/"and" all count;
     a narrowest unit with no field mapping falls back to the broader unit as `majors_from_unit` (never a sure pass).
-    Theatre/dance is its own `arts` sub-field. A student major outside `extract_rules.FIELDS` makes every
+    Theatre/dance is its own `arts` sub-field. Graduate programs map to fields (`mba`, `human resources`,
+    `international business`, MACC/MSA → accounting, MAEcon → economics, MSW, MPH, MPA, DPT, MLS; `_PROGRAM_LETTERS`,
+    `_GRAD_FIELD_TRIGGER`), and `student_majors` reads a graduate student's "Business Administration" as the MBA
+    (local, hard filter only; rules-13). A student major outside `extract_rules.FIELDS` makes every
     major-limited award a "Verify", so add common majors there (rules-9 added marine science, anthropology, clinical
     lab, etc.) and to the broad college lists (`_SCIENCES`, `_HUMANITIES`) when the college holds them. `declared_major_required` turns a high-school senior's pass into an unknown. "Enhancement"
     sentences are ignored for majors.

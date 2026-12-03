@@ -12,7 +12,7 @@ import re
 
 from .. import config, db
 from ..ingest import scam
-from ..ingest.extract_rules import (FALLBACK, STATE_NAMES, field_match, locality_has_alternative, non_resident_has_alternative,
+from ..ingest.extract_rules import (FALLBACK, STATE_NAMES, student_majors, field_match, locality_has_alternative, non_resident_has_alternative,
                                     non_resident_state, rising_years, unit_name)
 from ..models import Criteria, HardCheck, Scholarship, StudentProfile
 from ..textutil import norm
@@ -138,8 +138,9 @@ def check(s: Scholarship, c: Criteria, p: StudentProfile) -> list[HardCheck]:
         else:
             # Only "scholarship field inside student's major" counts as a direct hit: "engineering" covers
             # "Mechanical Engineering", but "Mechanical Engineering" does not cover a student who wrote "Engineering".
-            direct = any(norm(a) in norm(b) for a in c.majors for b in p.majors if norm(a))
-            result = "pass" if direct else field_match(c.majors, p.majors)
+            mine = student_majors(p.majors, p.level)
+            direct = any(norm(a) in norm(b) for a in c.majors for b in mine if norm(a))
+            result = "pass" if direct else field_match(c.majors, mine)
             detail = {"pass": f"For {', '.join(c.majors[:4])}; matches {', '.join(p.majors)}.",
                       "unknown": f"For {', '.join(c.majors[:4])}; check that your major ({', '.join(p.majors)}) qualifies.",
                       "fail": f"For {', '.join(c.majors[:4])}; your major is {', '.join(p.majors)}."}[result]

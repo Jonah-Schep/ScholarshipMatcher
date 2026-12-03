@@ -34,11 +34,15 @@ FIELDS = {
     "industrial engineering": ("engineering", r"industrial (and systems )?engineer", "engineering"),
     "aerospace engineering": ("engineering", r"aerospace (and ocean )?engineer", "engineering"),
     "computer science": ("computing", r"computer science|computing|software|information technology|information systems|information science|cybersecurity|data science", None),
-    "business": ("business", r"business|management|entrepreneur|human resources", None),
-    "accounting": ("business", r"accounting|accountancy", "business"),
+    "business": ("business", r"business|management|entrepreneur", None),
+    # graduate business programs (rules-13): an MACC / MHR / MIB / MAEcon award is not open to every business student
+    "mba": ("business", r"\bi?mbas?\b|master(?:'|’)?s? (?:of|in) business administration", "business"),
+    "human resources": ("business", r"human resources|\bmhr\b", "business"),
+    "international business": ("business", r"international business|\bmibs?\b", "business"),
+    "accounting": ("business", r"accounting|accountancy|\bmacc\b|\bmsa\b", "business"),
     "finance": ("business", r"finance|financial planning|real estate|risk management", "business"),
     "marketing": ("business", r"marketing", "business"),
-    "economics": ("business", r"economics", "business"),
+    "economics": ("business", r"economics|\bmaecon\b", "business"),
     "hospitality": ("business", r"hospitality|tourism", "business"),
     "merchandising": ("design", r"merchandising|fashion|apparel", None),
     "education": ("education", r"education|teaching|teacher", None),
@@ -50,9 +54,9 @@ FIELDS = {
     "pharmacy": ("health", r"pharmac", "health sciences"),
     "physician assistant": ("health", r"physician assistant", "health sciences"),
     "occupational therapy": ("health", r"occupational therap", "health sciences"),
-    "physical therapy": ("health", r"physical therap", "health sciences"),
+    "physical therapy": ("health", r"physical therap|\bdpt\b", "health sciences"),
     "recreational therapy": ("health", r"recreational therap", "health sciences"),
-    "public health": ("health", r"public health|health promotion|health education", "health sciences"),
+    "public health": ("health", r"public health|health promotion|health education|\bmph\b", "health sciences"),
     "health administration": ("health", r"health (?:services |care |information )?(?:administration|management)|"
                                         r"health informatics", "health sciences"),
     "respiratory therapy": ("health", r"respiratory (?:therap|care)", "health sciences"),
@@ -88,9 +92,10 @@ FIELDS = {
                                            r"intelligence studies", None),
     "human development": ("social science", r"child development|family relations|family and consumer sciences?|"
                                             r"human development|family science|family studies|child life", None),
-    "political science": ("social science", r"political science|public policy|public (?:administration|affairs)|"
+    "political science": ("social science", r"political science|public policy|public (?:administration|affairs)|\bmpa\b|"
                                            r"international (studies|relations)|global studies|government", None),
-    "sociology": ("social science", r"sociolog|social work|criminal justice|criminolog", None),
+    "sociology": ("social science", r"sociolog|social work|\bmsw\b|criminal justice|criminolog", None),
+    "library science": ("humanities", r"library (?:and information )?science|\bmlis?\b", None),
     "history": ("humanities", r"history", None),
     "english": ("humanities", r"english|creative writing|literature", None),
     "languages": ("humanities", r"foreign language|spanish|french|german|linguistics|classics|classical studies", None),
@@ -104,6 +109,12 @@ FIELDS = {
     "theatre": ("arts", r"theatre|theater|\bdrama\b|\bdance\b", "arts"),
     "law": ("law", r"\blaw\b|pre-?law|legal", None),
 }
+# Graduate program wording names the field ("Master of Accountancy", "a PhD student in economics"), but not when a
+# college or department follows ("a graduate student in the Department of …": the unit decides). Read on the whole
+# sentence, before unit names are cut out (rules-13).
+_GRAD_FIELD_TRIGGER = re.compile(
+    r"\bmaster(?:'|’)?s?(?: degree)? (?:of|in)\b|\b(?:phd|ph\.d\.|doctoral|master(?:'|’)?s|graduate) (?:students?|"
+    r"candidates?|degree) in\b(?! (?:the |a |an )?(?:college|school|department|dept|division)\b)", re.I)
 _MAJOR_TRIGGER = re.compile(
     r"major(ing|s)? in|majors?\b|pursuing (a|an)? ?(degree|career|bachelor'?s?|studies) in|degree in|studying|"
     r"enrolled in (the )?(college|school|department|program)|students? (in|of|within) the (college|school|department)|"
@@ -656,6 +667,19 @@ def unit_chain_fields(text: str) -> tuple[set[str], bool]:
     return fields, unmapped
 
 
+# Graduate program letters that name one field (rules-13). Capitals only; "'80 MBA" in a donor's name is a class year.
+_PROGRAM_LETTERS = re.compile(r"(?<!\d )\b(?:I?MBAs?|MACC|MAE[Cc][Oo][Nn]|MHR|MIBS?|MSA|MSW|MPH|MPA|DPT|MLIS|MLS)\b")
+
+
+def student_majors(majors: list[str], level: str) -> list[str]:
+    """The student's majors as the field check reads them. A graduate student in "Business Administration" is in
+    the MBA, so a Master of Accountancy or Human Resources award is not theirs (rules-13). Local only."""
+    if level != "graduate":
+        return majors
+    return ["MBA (Business Administration)" if re.fullmatch(r"\s*business administration\s*", m, re.I) else m
+            for m in majors]
+
+
 def _sentence_majors(sent: str) -> tuple[set[str], set[str], bool, bool]:
     """(fields named as the major, fields from a unit name, unit sentence has "major" wording, narrowest unit not
     mapped)."""
@@ -663,8 +687,10 @@ def _sentence_majors(sent: str) -> tuple[set[str], set[str], bool, bool]:
     rest = sent
     for u in reversed(units):
         rest = rest[:u.start()] + " " + rest[u.end():]
-    named = field_keys(rest) if _MAJOR_TRIGGER.search(rest) else set()
+    named = field_keys(rest) if (_MAJOR_TRIGGER.search(rest) or _GRAD_FIELD_TRIGGER.search(sent)) else set()
     named |= _fields_before_students(rest)
+    for m in _PROGRAM_LETTERS.finditer(rest):
+        named |= field_keys(m.group(0))
     from_unit, unmapped = unit_chain_fields(sent) if units else (set(), False)
     if units and not named and not from_unit and _MAJOR_TRIGGER.search(sent):
         named = field_keys(sent)          # a lower-case unit name the unit pattern does not read

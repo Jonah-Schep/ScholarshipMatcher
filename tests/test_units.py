@@ -1491,3 +1491,28 @@ def test_score_ties_break_on_requirements_met_then_chance():
             res("D amount", 1, amount=1000), res("E no deadline", 1, deadline=None)]
     order = [r.name for r in rubric.sort_results(rows, "Best overall match")]
     assert order == ["B more checks", "C higher chance", "D amount", "A few checks", "E no deadline"]
+
+
+def test_graduate_program_awards_need_that_program():
+    """rules-13: a Darla Moore MACC / MHR / MIB / MAEcon award is not open to every business graduate student, and a
+    graduate student in "Business Administration" is in the MBA."""
+    usc = dict(source="academicworks_usc", school="usc", geo_scope="sc", college_or_department="The Darla Moore School of Business")
+    mba = _p(state="SC", level="graduate", current_school="usc", majors=["Business Administration"])
+    macc = _p(state="SC", level="graduate", current_school="usc", majors=["Accounting"])
+    def field(text, p, name="Fellowship"):
+        return _checks(sch("x", name, text, **usc), p)["Field of study"].result
+    assert field("Awarded to Master of Accountancy (“ MACC ”) students.", mba) == "fail"
+    assert field("Awarded to Master of Accountancy (“ MACC ”) students.", macc) == "pass"
+    assert field("Fellowship awarded to students in the MHR program.", mba) == "fail"
+    assert field("Fellowship for a PhD Student in economics with financial need.", mba) == "fail"
+    assert field("Graduate fellowships", mba, name="Darla Moore Fellowships - MIB") == "fail"
+    assert field("MBA Fellowship awarded to an outstanding MBA student.", mba) == "pass"
+    assert field("Awarded to incoming IMBA students.", mba) == "pass"          # an MBA program too
+    assert field("Funds provided by various donors for unrestricted graduate fellowships.", mba) == "pass"
+    # an undergraduate in Business Administration is unchanged: an accounting award is still a "Verify"
+    ug = _p(state="SC", level="undergrad", class_year="junior", current_school="usc", majors=["Business Administration"])
+    assert _checks(sch("a", "Acct", "For accounting majors.", **usc), ug)["Field of study"].result == "unknown"
+    # a department after "graduate student in" still decides the field
+    assert set(_ex("For a graduate student in the Department of Kinesiology.").majors) == {"kinesiology"}
+    # "'80 MBA" in a donor's name is a class year, not a program
+    assert "mba" not in _ex("J. Michael ('76, 80 MBA) and Stephanie McCabe Endowed Scholarship").majors
