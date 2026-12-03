@@ -18,7 +18,8 @@ Columns (header row required; only `name` is mandatory; extra columns are kept i
 | `deadline_raw` | 3/1/2027 (leave blank if rolling) |
 | `description` | what the award is |
 | `eligibility` | copy the eligibility text **verbatim** — the rule extractor and agents quote from it |
-| `aid_type` | `scholarship`, `grant`, `waiver`, `forgivable_loan`, `loan` (loans are filtered out) |
+| `aid_type` | `scholarship`, `grant`, `waiver`, `forgivable_loan`, `loan` (loans are filtered out), `general_application` (one application for many of a school's awards: listed first, marked "Start here") |
+| `school` | `vt`, `usc` or `ecu`: only that university's students and applicants match the row (optional) |
 
 Intended for: SCHEV tables, NCSEAA programs, SC Tuition Grants, and small local organisations
 (see `scholarmatch/scrapers/pending.py` for why these are not scraped). `_template.csv` shows the header.

@@ -545,6 +545,11 @@ export interface components {
              * @default false
              */
             below_cap: boolean;
+            /**
+             * General Application
+             * @default false
+             */
+            general_application: boolean;
         };
         /**
          * Meta

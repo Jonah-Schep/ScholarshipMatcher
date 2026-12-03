@@ -265,7 +265,8 @@ def build_result(s: Scholarship, c: Criteria, p: StudentProfile, checks: list[Ha
         hard_checks=checks, judgement=j, rubric=lines, match_score=round(sum(l.points for l in lines), 1),
         win_probability=prob, effort_hours=hours, ease=round(100 * max(0.0, 1 - hours / 10), 0),
         expected_value=round(prob * value, 2) if value is not None else None,
-        requirements=c.requirements, application_method=c.application_method, flags=flags, mode=mode)
+        requirements=c.requirements, application_method=c.application_method, flags=flags, mode=mode,
+        general_application=s.extra.get("aid_type") == "general_application")
 
 
 def requirements_met(r: MatchResult) -> int:
@@ -302,4 +303,6 @@ def sort_results(results: list[MatchResult], order: str) -> list[MatchResult]:
     key, reverse = SORTS[order]
     ordered = sorted(results, key=tie_key)                                            # deterministic tie-break
     ordered = sorted(ordered, key=key, reverse=reverse)                               # stable sort keeps it
+    if order == "Best overall match":   # a school's general application is the first thing to do (rubric-8)
+        ordered = sorted(ordered, key=lambda r: not r.general_application)
     return sorted(ordered, key=lambda r: r.below_cap)    # items the agents never saw come after every reviewed one

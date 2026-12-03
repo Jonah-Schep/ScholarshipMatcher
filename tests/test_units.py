@@ -1516,3 +1516,30 @@ def test_graduate_program_awards_need_that_program():
     assert set(_ex("For a graduate student in the Department of Kinesiology.").majors) == {"kinesiology"}
     # "'80 MBA" in a donor's name is a class year, not a program
     assert "mba" not in _ex("J. Michael ('76, 80 MBA) and Stephanie McCabe Endowed Scholarship").majors
+
+
+def test_vt_general_application_row(tmp_path):
+    """The hand-entered VT General Scholarship Application: tied to VT, open to applicants and current students,
+    and listed first under "Best overall match" (rules-14, rubric-8)."""
+    from scholarmatch.matching import rubric
+    from scholarmatch.models import MatchResult
+    from scholarmatch.scrapers import manual
+    rows = list(manual.load_csv(Path("manual_sources/vt_general_application.csv")))
+    assert len(rows) == 1
+    g = rows[0]
+    assert g.school == "vt" and g.extra.get("aid_type") == "general_application" and g.deadline == "2027-01-22"
+    assert set(extract_rules.extract(g).levels) == {"hs_senior", "undergrad"}
+    applicant = _p(state="VA", level="hs_senior", intended_schools=["vt"])
+    assert {c.result for c in _checks(g, applicant).values()} == {"pass"}
+    assert _checks(g, _p(state="SC", level="undergrad", current_school="usc"))["Enrollment"].result == "fail"
+    # a `school` value outside the three portals is ignored
+    other = tmp_path / "x.csv"
+    other.write_text("name,school\nSome Award,unc\n", encoding="utf-8")
+    assert next(manual.load_csv(other)).school is None
+    def res(name, score, general=False):
+        return MatchResult(scholarship_key=name, name=name, url="", source="t", match_score=score,
+                           general_application=general)
+    order = [r.name for r in rubric.sort_results([res("Big", 90), res("General", 60, True)], "Best overall match")]
+    assert order == ["General", "Big"]
+    order = [r.name for r in rubric.sort_results([res("Big", 90), res("General", 60, True)], "Largest award")]
+    assert order == ["Big", "General"]                          # other sorts keep their own order

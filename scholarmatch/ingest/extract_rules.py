@@ -838,7 +838,8 @@ def extract(s: Scholarship) -> Criteria:
     # page it means a high-school senior.
     college_portal = s.source.startswith("academicworks_")
     college_grad_senior = college_portal and re.search(r"graduating seniors?\b(?! (are|is) not eligible)", low_lvl) and "high school" not in low_lvl
-    hs_rx = r"high school (senior|student|graduat)|incoming (freshm[ae]n|first[- ]year|undergraduates?)|entering freshm[ae]n"
+    hs_rx = (r"high school (senior|student|graduat)|incoming (freshm[ae]n|first[- ]year|undergraduates?)|entering freshm[ae]n"
+             r"|prospective students?|applying for admission")      # VT General Scholarship Application (rules-14)
     if not college_portal:
         hs_rx += r"|graduating senior"
     if re.search(hs_rx, low_lvl):

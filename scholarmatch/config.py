@@ -28,15 +28,15 @@ SCHOOLS = {  # AcademicWorks portals we scrape -> display name, state
 }
 
 # --- Versions: bump when prompts / rules change so caches invalidate cleanly ---
-RULES_VERSION = "rules-13"
+RULES_VERSION = "rules-14"
 PROMPT_VERSION = "p5"
-RUBRIC_VERSION = "rubric-7"
+RUBRIC_VERSION = "rubric-8"
 # Supervisor acceptance checks (quote length, criterion relevance, the held-out drop check). They change which agent
 # answers are accepted, so they are part of the run fingerprint too.
 CHECKS_VERSION = "checks-2"
 # Which eligible scholarships a run returns. pipeline-2 (2026-12-01): scholarships ranked below the AI-review cap are
 # returned as rule-scored results (`MatchResult.below_cap`) instead of being excluded; rule-based mode is not capped.
-PIPELINE_VERSION = "pipeline-4"
+PIPELINE_VERSION = "pipeline-5"
 
 # --- Pipeline knobs (all deterministic) --------------------------------------
 MAX_LLM_CANDIDATES = int(os.environ.get("SM_MAX_LLM_CANDIDATES", 30))  # AI-review cap per run; the rest stay rule-scored

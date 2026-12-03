@@ -5,7 +5,9 @@ automated clients), NCSEAA (blocks AI crawlers), SC Tuition Grants, and small on
 local organisations. One CSV per source; the file stem becomes the `source` id.
 
 Columns (header row required; unknown columns go to `extra`):
-  name*, url, sponsor, geo_scope, amount_raw, deadline_raw, description, eligibility, aid_type, source_id
+  name*, url, sponsor, geo_scope, amount_raw, deadline_raw, description, eligibility, aid_type, source_id, school
+`school` (vt / usc / ecu) ties a row to one university, like an AcademicWorks listing: only its students and
+applicants match it (e.g. the VT General Scholarship Application, which is not a public AcademicWorks listing).
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from ..textutil import norm_name, now_iso, parse_amounts, parse_date, sha, today
 
 MANUAL_DIR = config.ROOT / "manual_sources"
 _KNOWN = {"name", "url", "sponsor", "geo_scope", "amount_raw", "deadline_raw", "description",
-          "eligibility", "aid_type", "source_id"}
+          "eligibility", "aid_type", "source_id", "school"}
 _SCOPES = {"national", "nc", "va", "sc", "multi_state", "other_state"}
 
 
@@ -40,6 +42,7 @@ def load_csv(path: Path) -> Iterator[Scholarship]:
                 source=source,
                 source_id=row.get("source_id") or sha(row["name"], row.get("sponsor", ""))[:12],
                 name=row["name"], url=row.get("url", ""), sponsor=row.get("sponsor") or None,
+                school=row["school"].lower() if row.get("school", "").lower() in config.SCHOOLS else None,
                 geo_scope=scope if scope in _SCOPES else "national",
                 amount_raw=row.get("amount_raw", ""), amount_min=amin, amount_max=amax,
                 deadline_raw=row.get("deadline_raw", ""), deadline=deadline,

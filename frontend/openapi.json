@@ -1494,6 +1494,11 @@
       "type": "boolean",
       "title": "Below Cap",
       "default": false
+     },
+     "general_application": {
+      "type": "boolean",
+      "title": "General Application",
+      "default": false
      }
     },
     "type": "object",

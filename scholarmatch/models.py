@@ -318,6 +318,10 @@ class MatchResult(BaseModel):
     # Eligible by the rules but ranked below the AI-review cap (SM_MAX_LLM_CANDIDATES), so scored by rules alone and
     # never shown to an agent. Listed after every reviewed item in any sort order.
     below_cap: bool = False
+    # One application that considers the student for many of a school's awards (the VT General Scholarship
+    # Application, aid_type "general_application"). Listed first under "Best overall match"; the chance estimate
+    # does not describe it (rubric-8).
+    general_application: bool = False
 
 
 class Exclusion(BaseModel):

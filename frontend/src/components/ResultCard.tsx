@@ -55,10 +55,16 @@ export function ResultCard({
     <article className="match" id={cardDomId(r.scholarship_key)}>
       <div className="match-head">
         <div>
-          <span className={`fit ${j?.fit === "strong" && !r.below_cap ? "strong" : ""} ${r.below_cap ? "rules" : ""}`}>
-            {r.below_cap ? "Rules only" : fitLabel(r)} · {Math.round(r.match_score)}
-          </span>
-          {r.below_cap ? info("rules-only", "rules-only matches") : info("score", "the fit and match score")}
+          {r.general_application ? (
+            <span className="fit strong">General application</span>
+          ) : (
+            <>
+              <span className={`fit ${j?.fit === "strong" && !r.below_cap ? "strong" : ""} ${r.below_cap ? "rules" : ""}`}>
+                {r.below_cap ? "Rules only" : fitLabel(r)} · {Math.round(r.match_score)}
+              </span>
+              {r.below_cap ? info("rules-only", "rules-only matches") : info("score", "the fit and match score")}
+            </>
+          )}
           <h3>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</h3>
           <p className="sub">
             {r.sponsor || r.source}
@@ -80,7 +86,10 @@ export function ResultCard({
       </div>
 
       <dl className="facts">
-        <div><dt>Chance {info("chance", "the chance estimate")}</dt><dd>{pct(r.win_probability)}</dd></div>
+        <div>
+          <dt>Chance {info("chance", "the chance estimate")}</dt>
+          <dd>{r.general_application ? "—" : pct(r.win_probability)}</dd>
+        </div>
         <div><dt>Effort {info("effort", "the effort estimate")}</dt><dd>{r.effort_hours < 1 ? "<1" : Math.round(r.effort_hours)} h</dd></div>
         <div><dt>Essays</dt><dd>{essays ?? "—"}</dd></div>
         <div>
@@ -88,6 +97,14 @@ export function ResultCard({
           <dd className={days !== null && days <= 14 ? "urgent" : ""}>{shortDate(r.deadline)}</dd>
         </div>
       </dl>
+
+      {r.general_application && (
+        <p className="small general-note">
+          <span className="tag">Start here</span> One application that puts you in the running for most of this
+          school's scholarships, which are not listed one by one. Complete it first; the chance estimate does not
+          apply.
+        </p>
+      )}
 
       {(flags.length > 0 || reuse) && (
         <div className="tags">

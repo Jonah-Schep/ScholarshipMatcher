@@ -172,8 +172,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 265 collected = 261 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-13`, `p5`, `rubric-7`, `checks-2`, `pipeline-4`.
+- Tests: 266 collected = 262 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-14`, `p5`, `rubric-8`, `checks-2`, `pipeline-5`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.
@@ -226,6 +226,11 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
   - **Ties** (`rubric.tie_key`, rubric-7): equal sort values break on requirements clearly met, score, chance, stated
     amount, profile overlap (rule mode only), stated deadline, then name. The pre-rank that picks the AI-review
     shortlist uses the same key, and the FAQ (`score`) describes it.
+  - **VT General Scholarship Application:** VT's public portal lists only ~190 "Apply-To" awards; most VT funds are
+    reached through one sign-in General Application, which cannot be scraped. It is hand-entered in
+    `manual_sources/vt_general_application.csv` (`school = vt`, `aid_type = general_application`; reload with
+    `--sources manual`). `MatchResult.general_application` lists it first under "Best overall match" and the card
+    shows "Start here" with no chance estimate. Update its deadline each year.
   - **Forms:** `ingest/scam.is_form` tags survey / release forms (`aid_type = "form"`); the SQL stage drops them.
   - **Not one award** (`scam.not_an_award`, checked in `hard_filter.check` as "Award type", so no re-ingest is
     needed): counselor-page link-only rows that name a list, search site or tips page, and funds whose text only
