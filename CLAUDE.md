@@ -45,6 +45,10 @@ agent roles or pipeline change.
   TypeScript stays on 5.x: `openapi-typescript` needs the JS compiler API that TypeScript 7 dropped.
 - Demo for an audience: open `/demo` in the running web app (linked from the start page and from the "can't reach the
   API" notice; works with no API). It sets a per-tab sessionStorage flag (`src/demo/flag.ts`) and "Exit demo" clears it.
+  `/demo/play` (or "▶ Play demo") runs `src/demo/autopilot.ts`: a cursor drives the real pages (typed characters,
+  clicks, form events) from profile to the advisor's recorded answer, with captions. It finds controls by label and
+  button text, so renaming a form label, "Why this match", "Open advisor" or the advisor's question box means updating
+  the autopilot too.
   `npm run demo` (port 5174, launch config `scholarmatch-demo`) runs the same thing with no API at all.
   `main.tsx` loads `src/demo/install.ts` (a lazy chunk, only downloaded in demo mode) before the app: it answers `/api` fetches and the job
   `EventSource` in the browser from `src/demo/recording.json`, and mounts a presenter bar and a "Behind the scenes" drawer

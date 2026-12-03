@@ -66,8 +66,8 @@ export function StartPage() {
 
       <p className="muted small">
         Showing ScholarMatch to someone? {/* a full page load: demo mode is set up before the app starts */}
-        <a href="/demo">Open the demo</a>: a sample student and a recorded run, so nothing has to wait for the AI. Your own
-        profiles are untouched.
+        <a href="/demo">Open the demo</a> or <a href="/demo/play">play it by itself</a>: a sample student and a recorded
+        run, so nothing has to wait for the AI. Your own profiles are untouched.
       </p>
     </section>
   );

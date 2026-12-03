@@ -23,7 +23,9 @@ no API address in the code. If you change `SM_API_PORT`, change the target in `v
 
 In the running app, open `/demo` (there is a link on the start page), for example http://127.0.0.1:8000/demo with
 `python -m scholarmatch.serve`. That browser tab switches to the demo until you press "Exit demo"; other tabs and your
-own profiles are untouched. To run it with no API at all:
+own profiles are untouched. Open `/demo/play` (or press "▶ Play demo" in the bar) and it plays by itself, with a
+cursor and captions: the student creates a profile, types it in, adds an essay, runs the match (agents in the drawer),
+opens "Why this match" and asks the advisor a question. About 2½ minutes with the 1-minute run. To run it with no API at all:
 
 ```bash
 npm run demo

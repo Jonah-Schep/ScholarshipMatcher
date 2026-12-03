@@ -4,6 +4,7 @@
 //   this panel in the real app; it shows the audience the pipeline the progress bar summarises.
 import { StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import { attachEssay, autopilot, fillProfile, go, manual, play, playFromStart, resumeAutoplay, stop } from "./autopilot";
 import { type AgentCall, nameFor, REC, reviewedOrder } from "./recording";
 import { elapsed, exitDemo, finishNow, getState, jobNow, recordedTime, reset, setPaused, subscribe, update } from "./store";
 import "./demo.css";
@@ -22,96 +23,15 @@ const SPEEDS: [number, string][] = [
   [240, "4 min"],
 ];
 
-// --- Driving the app's own form like a person would (so the audience sees it fill in) --------------------------
-
-const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
-
-function control(label: string): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null {
-  for (const f of document.querySelectorAll<HTMLElement>("form .field")) {
-    const text = f.querySelector(":scope > span, :scope > label")?.textContent ?? "";
-    if (text.startsWith(label)) return f.querySelector("input, select, textarea");
-  }
-  return null;
-}
-
-function setValue(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) {
-  const proto = Object.getPrototypeOf(el) as object;
-  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
-  el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
-}
-
-async function type(label: string, text: string) {
-  const el = control(label);
-  if (!el) return;
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
-  el.focus();
-  if (el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && el.type === "number")) {
-    setValue(el, text);
-    await sleep(180);
-    return;
-  }
-  for (let i = 1; i <= text.length; i++) {
-    setValue(el, text.slice(0, i));
-    await sleep(text.length > 60 ? 6 : 22);
-  }
-  await sleep(120);
-}
-
-const tri = (v: boolean | null | undefined) => (v == null ? "" : v ? "yes" : "no");
-
-async function fillProfile() {
-  const p = REC.profile.profile;
-  await type("Name", p.display_name ?? "");
-  await type("I am a", p.level ?? "hs_senior");
-  await type("State of residence", p.state ?? "VA");
-  await type("County", p.county ?? "");
-  await type("City", p.city ?? "");
-  await type("High school", p.high_school ?? "");
-  await type("Unweighted GPA", String(p.gpa ?? ""));
-  for (const k of p.intended_schools ?? []) {
-    const name = REC.meta.schools[k];
-    const box = [...document.querySelectorAll<HTMLLabelElement>("form fieldset label.check")].find(
-      (l) => l.textContent?.trim() === name,
-    )?.querySelector("input");
-    if (box && !box.checked) box.click();
-    await sleep(150);
-  }
-  await type("Major(s)", (p.majors ?? []).join(", "));
-  await type("Financial need", tri(p.financial_need));
-  await type("Clubs, sports", (p.activities ?? []).join("\n"));
-  await type("Interests and career", (p.interests ?? []).join("\n"));
-  await type("Scholarships / honors", (p.awards_won ?? []).join("\n"));
-  const more = document.querySelector<HTMLDetailsElement>("form details");
-  if (more) more.open = true;
-  await type("Gender", p.gender ?? "");
-  await type("First-generation", tri(p.first_generation));
-  await type("Age", String(p.age ?? ""));
-  const none = [...document.querySelectorAll<HTMLLabelElement>("form label.check")].find((l) =>
-    l.textContent?.startsWith("None of these apply"),
-  )?.querySelector("input");
-  if (none && none.checked !== !!p.no_special_affiliations) none.click();
-  document.querySelector<HTMLButtonElement>("form button[type=submit]")?.scrollIntoView({ block: "center", behavior: "smooth" });
-  document.querySelector<HTMLButtonElement>("form button[type=submit]")?.focus();
-}
-
-function attachEssay() {
-  const input = document.querySelector<HTMLInputElement>('input[type=file][aria-label="Add essays"]');
-  if (!input) return;
-  const dt = new DataTransfer();
-  dt.items.add(new File([REC.sample_essay.text], REC.sample_essay.title, { type: "text/plain" }));
-  input.files = dt.files;
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-/** Navigate the app's router from outside it. */
-function go(path: string) {
-  window.history.pushState(null, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
-
 // --- Hooks ------------------------------------------------------------------------------------------------------
 
 const useDemo = () => useSyncExternalStore(subscribe, getState);
+
+/** The autopilot's state: playing or not, and the caption it shows. */
+function useAutopilot() {
+  useSyncExternalStore(autopilot.subscribe, autopilot.snapshot);
+  return { playing: autopilot.playing, caption: autopilot.caption };
+}
 
 /** Re-render on a timer: the replay and the URL change without telling us. */
 function useTick(ms: number) {
@@ -126,6 +46,7 @@ function useTick(ms: number) {
 
 function Step() {
   const s = useDemo();
+  const auto = useAutopilot();
   const path = window.location.pathname;
   const [busy, setBusy] = useState(false);
   const m = path.match(/^\/p\/([^/]+)\/?([^/]*)/);
@@ -145,7 +66,7 @@ function Step() {
         disabled={busy}
         onClick={async () => {
           setBusy(true);
-          await fillProfile();
+          await manual(() => fillProfile(true));
           setBusy(false);
         }}
       >
@@ -155,7 +76,7 @@ function Step() {
   } else if (pid && page === "profile" && stored && !stored.essays.length) {
     text = "Add a past essay: the AI pulls out its themes (the text itself never leaves).";
     action = (
-      <button className="demo-btn primary" onClick={attachEssay}>
+      <button className="demo-btn primary" onClick={() => void manual(attachEssay)}>
         Attach sample essay
       </button>
     );
@@ -181,6 +102,10 @@ function Step() {
   else if (pid && page === "data") text = "Every agent decision is in the audit log.";
   else if (pid && page === "saved") text = "Saved scholarships keep a status and a note.";
 
+  if (auto.playing) {
+    text = "Playing by itself…";
+    action = null;
+  }
   return (
     <div className="demo-step">
       <span>{text}</span>
@@ -191,6 +116,7 @@ function Step() {
 
 function Bar() {
   const s = useDemo();
+  const auto = useAutopilot();
   useTick(400);
   const job = s.clock ? jobNow(s.clock) : null;
   const running = job?.state === "running";
@@ -202,6 +128,18 @@ function Bar() {
       </span>
       <Step />
       <div className="demo-controls">
+        {auto.playing ? (
+          <button className="demo-btn" onClick={stop}>
+            Stop autoplay
+          </button>
+        ) : (
+          <button
+            className="demo-btn primary"
+            onClick={() => (window.location.pathname === "/" && !Object.keys(s.profiles).length ? void play() : playFromStart())}
+          >
+            ▶ Play demo
+          </button>
+        )}
         {running ? (
           <>
             <button className="demo-btn" onClick={() => setPaused(!paused)}>
@@ -406,6 +344,16 @@ function Drawer() {
   );
 }
 
+/** The autopilot's narration, shown large above the bar like a subtitle. */
+function Subtitle() {
+  const auto = useAutopilot();
+  return (
+    <div key={auto.caption} className="demo-subtitle" aria-live="polite" hidden={!auto.caption}>
+      {auto.caption}
+    </div>
+  );
+}
+
 function Panel() {
   const s = useDemo();
   useEffect(() => {
@@ -414,12 +362,14 @@ function Panel() {
   return (
     <>
       {s.drawer && <Drawer />}
+      <Subtitle />
       <Bar />
     </>
   );
 }
 
 export function mountPanel() {
+  resumeAutoplay();
   const el = document.createElement("div");
   el.id = "demo-root";
   document.body.append(el);
