@@ -137,7 +137,7 @@ class Supervisor:
 
         # Deterministic pre-rank caps LLM spend; ties break on key so the cut is stable. Items below the cap are not
         # hidden: they stay in the results with their rule-based score, marked `below_cap` (pipeline-2).
-        candidates.sort(key=lambda d: (-d["pre"].match_score, d["s"].key))
+        candidates.sort(key=lambda d: (-d["pre"].match_score, rubric.tie_key(d["pre"])))
         if self.mode == "heuristic":                  # no agent calls to cap
             shortlist, overflow = candidates, []
         else:

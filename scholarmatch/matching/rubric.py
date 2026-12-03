@@ -268,7 +268,23 @@ def build_result(s: Scholarship, c: Criteria, p: StudentProfile, checks: list[Ha
         requirements=c.requirements, application_method=c.application_method, flags=flags, mode=mode)
 
 
-SORTS = {  # label -> (key function, reverse). Ties always break on name then key => stable ordering.
+def requirements_met(r: MatchResult) -> int:
+    """Stated requirements this student clearly meets (school enrollment is the source, not the listing)."""
+    return sum(1 for ch in r.hard_checks if ch.result == "pass" and ch.name not in SOURCE_CHECKS)
+
+
+def tie_key(r: MatchResult) -> tuple:
+    """Order for results the chosen sort cannot tell apart (rubric-7). Many listings are short and score the same,
+    so ties go to: more requirements clearly met (a more specific match), higher overall score, higher estimated
+    chance, a stated amount (larger first), more overlap between the profile and the listing (rule-based mode only;
+    an agent's list length is not a score), a stated deadline (sooner first), then name and key for a stable order."""
+    overlap = len(r.judgement.strengths) if r.judgement and r.mode == "heuristic" else 0
+    return (-requirements_met(r), -r.match_score, -r.win_probability,
+            -(r.amount_value if r.amount_value is not None else -1), -overlap,
+            r.deadline or "9999", r.name.lower(), r.scholarship_key)
+
+
+SORTS = {  # label -> (key function, reverse). Ties break on `tie_key` => meaningful, stable ordering.
     "Best overall match": (lambda r: r.match_score, True),
     "Highest chance of winning": (lambda r: r.win_probability, True),
     "Lowest chance of winning": (lambda r: r.win_probability, False),
@@ -284,6 +300,6 @@ SORTS = {  # label -> (key function, reverse). Ties always break on name then ke
 
 def sort_results(results: list[MatchResult], order: str) -> list[MatchResult]:
     key, reverse = SORTS[order]
-    ordered = sorted(results, key=lambda r: (r.name.lower(), r.scholarship_key))     # deterministic tie-break
+    ordered = sorted(results, key=tie_key)                                            # deterministic tie-break
     ordered = sorted(ordered, key=key, reverse=reverse)                               # stable sort keeps it
     return sorted(ordered, key=lambda r: r.below_cap)    # items the agents never saw come after every reviewed one

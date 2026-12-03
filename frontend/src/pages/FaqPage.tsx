@@ -70,6 +70,11 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
               <li><strong>Award value (10):</strong> larger awards score higher; an unstated amount gets a middle score.</li>
             </ul>
             <p>"Best overall match" sorts by this score. The "Score breakdown" table on each card shows every part.</p>
+            <p>
+              Many short listings end up with the same score. Then the award where you clearly meet more of the stated
+              requirements comes first, followed by the higher chance, a stated (and larger) amount, more overlap with
+              your profile, and a stated (sooner) deadline. The same order decides which awards the AI reviews first.
+            </p>
           </>
         ),
       },
