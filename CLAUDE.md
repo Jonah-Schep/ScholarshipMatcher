@@ -172,8 +172,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 260 collected = 256 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-9`, `p5`, `rubric-6`, `checks-2`, `pipeline-2`.
+- Tests: 261 collected = 257 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-10`, `p5`, `rubric-6`, `checks-2`, `pipeline-2`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.
@@ -191,7 +191,10 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
     A sentence offering an "or" alternative gives an unknown. Check details never repeat the student's affiliations,
     county, city or high school.
   - **Levels and majors:** graduate/professional program wording sets `levels` to graduate
-    (`extract_rules.GRADUATE_PROGRAMS`). A college or department name alone sets `majors_from_unit`, so only a direct
+    (`extract_rules.GRADUATE_PROGRAMS`; program letters in `_GRAD_TOKEN`, e.g. MACC, IMBA, MHR, MSA). Generic
+    enrollment wording ("full-time student") is not undergrad when the listing says graduate; a university award whose
+    name marks it graduate ("Graduate Fellowship", "(Grad)") is graduate only unless the text names undergraduates
+    (`names_undergrads`, which ignores "undergraduate GPA" and "a graduate of X High School"; rules-10). A college or department name alone sets `majors_from_unit`, so only a direct
     field hit passes. Units nested in one sentence ("College of X … Department of Y", "College of X, School of Y")
     count only by the narrowest one (`extract_rules.unit_chain_fields`, rules-8); units joined by "or"/"and" all count;
     a narrowest unit with no field mapping falls back to the broader unit as `majors_from_unit` (never a sure pass).

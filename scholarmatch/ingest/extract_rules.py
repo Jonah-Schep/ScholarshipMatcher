@@ -139,7 +139,8 @@ _FIELD_STOP = set("a an the for to by in with who are is all any from at on as t
 # Graduate and professional programs (item 4). Long names match case-insensitively; the short degree letters only in
 # capitals, as whole words, and next to program wording ("MD program", "pursuing a JD", "(MSN/DNP) program"), so
 # "Baltimore, MD 21201" is not a medical degree. "pre-med", "pre-dental", "pre-PA", "pre-law" never count.
-_GRAD_TOKEN = r"(?-i:MD|JD|DVM|DMD|DDS|PharmD|MBA|MSN|DNP)"
+_GRAD_TOKEN = (r"(?-i:MD|JD|DVM|DMD|DDS|PharmD|MBAs?|IMBA|MACC|MAECON|MHR|MIBS?|MSA|MSN|MSW|MPH|MPA|MFA|EdD|DPT|DNP|"
+               r"MS|PhD)")
 GRADUATE_PROGRAMS = re.compile(
     r"\bclinical nurse specialists?\b|\bnurse practitioners?\b|\bnurse anesthe\w*|\bdoctor of nursing practice\b"
     r"|\bphysician assistants?\b|\b(?:school|college) of (?:dental |veterinary |osteopathic )?medicine\b"
@@ -147,8 +148,8 @@ GRADUATE_PROGRAMS = re.compile(
     r"|\bdoctor of (?:pharmacy|medicine|dental medicine|dental surgery|veterinary medicine|jurisprudence)\b"
     r"|\bjuris doctor\b|\bmaster(?:'s|’s|s)? (?:of|in) (?-i:[A-Z])"
     rf"|\b{_GRAD_TOKEN}\b(?:\s*[/,]\s*(?-i:[A-Z][A-Za-z.]{{1,7}}))*\)?\s+(?:programs?|degrees?|students?|candidates?|"
-    r"curriculum|class|track)\b"
-    rf"|\b(?:pursuing|earning|seeking|enrolled in|admitted to|accepted (?:in)?to|toward|towards)\s+"
+    r"curriculum|class|track|fellowships?|cohort)\b"
+    rf"|\b(?:pursuing|earning|seeking|enrolled in|admitted to|accepted (?:in)?to|toward|towards|degree in)\s+"
     rf"(?:an?\s+|the\s+|their\s+)?{_GRAD_TOKEN}\b", re.I)
 # Only on Virginia Tech rows: MIT = Master of Information Technology; VTCSOM = VT Carilion School of Medicine
 # ("incoming VTCSOM students", IMPACT Scholarships, rules-7).
@@ -156,17 +157,40 @@ _MIT_VT = re.compile(r"\bMIT\b|\bVTCSOM\b")
 _PRE_PREFIX = re.compile(r"\bpre-?\s?$", re.I)
 _CAREER_BEFORE = re.compile(r"\b(?:become|becoming|careers?|aspir\w*|goals?|plans? to|planning to|intends? to|"
                             r"intending to|interest(?:ed)? in|will (?:enter|attend|apply)|apply(?:ing)? to|"
-                            r"prepar\w+ (?:for|to))\b[^.;]*$", re.I)
+                            r"prepar\w+ (?:for|to)|guarantee\w*)\b[^.;]*$", re.I)
 # The listing also names undergraduates, so a professional-program mention widens `levels` instead of replacing it.
-_UNDERGRAD_NAMED = re.compile(r"\bundergrad|\bbachelor|\bBSN\b|\bpre-|\bfreshm[ae]n\b|\bsophomores?\b|\bjuniors?\b|"
+_UNDERGRAD_PAST = r"(?!\s+(?:GPA|grade|transcripts?|record|institution|course|work|degree\s+(?:from|at)\b))"
+_UNDERGRAD_NAMED = re.compile(rf"\bundergrad(?:uate)?s?\b{_UNDERGRAD_PAST}|\bupper[- ](?:division|level)\b|\bbachelor(?:'|’)?s\b|\bbachelor of\b|\bBSN\b|\bpre-|\bfreshm[ae]n\b|\bsophomores?\b|\bjuniors?\b|"
                               r"\bseniors?\b|\bhigh school\b|\bcommunity college\b|\bassociate", re.I)
+_PAST_LEVEL = re.compile(r"\bgraduat\w* (?:of|from) [^.;]{0,60}?high school|"
+                         r"\b(?:received|earned|completed|completion of|holds?|for) (?:their |an? |the )?"
+                         r"undergraduate degree", re.I)
+
+
+# "the Accounting or MSA programs": an undergraduate program named next to a graduate one
+_OR_UG_PROGRAM = re.compile(rf"\b(?-i:[A-Z][a-z]+) (?:or|and) (?:an? |the )?{_GRAD_TOKEN}\s+programs?\b", re.I)
+
+
+def names_undergrads(text: str) -> bool:
+    """The text names undergraduates (or high-school students) as the level. "a graduate of a Pitt County high
+    school" and "undergraduate GPA" describe the past, not the level (rules-10)."""
+    text = _PAST_LEVEL.sub(" ", text)
+    return bool(_UNDERGRAD_NAMED.search(text) or _OR_UG_PROGRAM.search(text))
+
+
 # Generic graduate wording ("graduate students", "master's", "Ph.D."), whole words: "undergraduate students" and
 # "graduates of" are not graduate level.
-_GRAD_GENERIC = re.compile(r"(?<!under)\bgraduate[- ](?:students?|programs?|degrees?|level|school|studies|study)\b|"
-                           r"\bmaster'?s\b|\bdoctoral\b|\bph\.?\s?d\b", re.I)
+_GRAD_GENERIC = re.compile(r"(?<!under)\bgraduate (?:or|and|and/or) undergraduate|"
+                           r"(?<!under)\bgraduate[- ](?:(?!of\b|from\b)[a-z]+ )?(?:students?|programs?|degrees?|level|school|studies|study|"
+                           r"fellowships?|education|assistantships?|certificates?)\b|"
+                           r"\bmaster(?:'|’)?s\b|\bdoctoral\b|(?<!, )\bph\.?\s?d\b", re.I)    # not "Jane Doe, Ph.D."
+# A listing NAME that marks a graduate award ("… Graduate Fellowship", "(Grad)", "Doctoral", "Fellowships - MBAs").
+# Used on university portals only, and only when the text names no undergraduates (rules-10).
+_GRAD_NAME = re.compile(r"(?<!under)\bgraduate\b(?!\s+(?:from|of)\b)|\(grad\)|\bdoctoral\b|"
+                        r"(?-i:\b(?:MBAs?|IMBA|MACC|MAECON|MHR|MIBS?)\b)", re.I)
 # AcademicWorks fallback (rows with no level wording at all): "graduate" as a level, not "graduates of" / "graduated
 # from" / "will graduate in May".
-_GRAD_WORD = re.compile(r"(?<!under)\bgraduate\b(?!\s+(?:from|in|with|this|next|by|before|after|on|at|high|during|within|upon)\b)", re.I)
+_GRAD_WORD = re.compile(r"(?<!under)\bgraduate\b(?!\s+(?:from|of|in|with|this|next|by|before|after|on|at|high|during|within|upon)\b)", re.I)
 # Declared major / admitted to the program (item 8).
 _DECLARED_RX = re.compile(
     r"\bdeclared (?:a |an |their |the )?major\b|\bhave declared\b|\bmajor (?:must be|is) declared\b"
@@ -774,16 +798,21 @@ def extract(s: Scholarship) -> Criteria:
         hs_rx += r"|graduating senior"
     if re.search(hs_rx, low_hard):
         c.levels.append("hs_senior")
-    # "incoming undergraduate students" are new students, not current ones (Merryman, rules-7)
-    if college_grad_senior or re.search(r"(?<!incoming )undergraduate|sophomore|junior\b|rising (sophomore|junior|senior)|currently enrolled|current(ly)? (college )?student|full[- ]time student", low_hard):
+    # "incoming undergraduate students" are new students, not current ones (Merryman, rules-7). Generic enrollment
+    # wording ("full-time student", "currently enrolled") is not a level when the listing says graduate (rules-10).
+    grad_sent = graduate_program(hard, s.school)
+    grad_generic = bool(_GRAD_GENERIC.search(low_hard))
+    strong_ug = re.search(rf"(?<!incoming )undergrad(?:uate)?s?\b{_UNDERGRAD_PAST}|sophomore|junior\b|"
+                          r"rising (sophomore|junior|senior)|upper[- ](?:division|level)\b", _PAST_LEVEL.sub(" ", low_hard))
+    weak_ug = re.search(r"currently enrolled|current(ly)? (college )?student|full[- ]time student", low_hard)
+    if college_grad_senior or strong_ug or (weak_ug and not grad_generic and not grad_sent):
         c.levels.append("undergrad")
-    if _GRAD_GENERIC.search(low_hard):
+    if grad_generic:
         c.levels.append("graduate")
     # Graduate / professional programs: graduate only, unless the listing also names undergraduates.
-    grad_sent = graduate_program(hard, s.school)
     if grad_sent:
         ev["levels"] = grad_sent
-        if not _UNDERGRAD_NAMED.search(" ".join(hard)):
+        if not names_undergrads(" ".join(hard)):
             c.levels = ["graduate"]
         else:                                    # "BSN and MSN students", "pre-med or medical students"
             if not {"hs_senior", "undergrad"} & set(c.levels):
@@ -801,6 +830,12 @@ def extract(s: Scholarship) -> Criteria:
     if c.class_years:
         ev["class_years"] = next((x for x in hard if re.search(r"\b(?:freshm[ae]n|sophomores?|juniors?|seniors?)\b",
                                                                 x, re.I)), "")
+    # A university award whose NAME marks it graduate ("Graduate Fellowship", "(Grad)", "Fellowships - MBAs") is
+    # graduate only, unless the text names undergraduates (rules-10).
+    if college_portal and _GRAD_NAME.search(s.name) and not names_undergrads(" ".join(hard)) and not c.class_years:
+        c.levels, ev["levels"] = ["graduate"], ev.get("levels") or s.name
+    if c.class_years and c.levels and not {"hs_senior", "undergrad"} & set(c.levels):
+        c.levels.insert(0, "undergrad")       # "Senior or graduate accounting student" (rules-10)
     if s.source.startswith("academicworks_") and not c.levels:
         if c.class_years:                     # "Senior Co-op student" (C.T. Tate): a college year is undergrad (rules-7)
             c.levels = ["undergrad"]

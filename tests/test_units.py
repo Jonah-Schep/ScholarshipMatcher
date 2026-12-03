@@ -706,6 +706,46 @@ def test_more_majors_are_recognised():
         assert fk(vague) == set()                          # still unknown: nothing to compare
 
 
+def test_graduate_awards_stay_graduate():
+    """rules-10: graduate awards no longer reach undergraduates through generic wording ("full-time students"),
+    program letters (MACC, IMBA, MHR, MSA), "graduate fellowship" or a name such as "Graduate Fellowship"."""
+    def lv(name, text, **kw):
+        return extract_rules.extract(sch("g", name, text, **(kw or _ECU))).levels
+    assert lv("Maxwell Graduate Music Fellowship", "This fellowship will be awarded to graduate students enrolled as "
+              "full-time students in the School of Music.") == ["graduate"]
+    assert lv("Darla Moore Fellowships - MBAs", "Graduate fellowships", **_USCD) == ["graduate"]
+    assert lv("MACC Fellowships", "Fund is to provide fellowship support to MACC students.", **_USCD) == ["graduate"]
+    assert lv("Clevenger/MHR Alumni Fellowships", "Fellowship awarded to students in the MHR program.",
+              **_USCD) == ["graduate"]
+    assert lv("RSM Accounting", "This award is for a full-time student in the MSA program.") == ["graduate"]
+    assert lv("McDaniel Scholarship (Grad)", "This scholarship is specifically for Biology majors.") == ["graduate"]
+    assert lv("Bodo Nischan Memorial Graduate Scholarship in History", "Awarded for excellence in history.") == ["graduate"]
+    assert lv("Graduate Security Studies", "Awarded to incoming graduate students pursuing a Master of Science in "
+              "Security Studies. Students must have an undergraduate GPA of 3.2 or higher.") == ["graduate"]
+    assert lv("Taylor Graduate Fellowship", "For a full-time graduate student in the MSA program who is a graduate "
+              "of a Pitt County high school.") == ["graduate"]
+    # undergraduates named next to the graduate wording keep both levels
+    assert set(lv("Marchant Nursing", "For a student in the upper division or a MSN program. Requires 3.0 for "
+                  "undergrads or 3.5 for graduate students.")) == {"undergrad", "graduate"}
+    assert set(lv("Coastal Plains CPA", "This award is for a full-time student in the Accounting or MSA programs.")) \
+        == {"undergrad", "graduate"}
+    assert set(lv("Nicholson", "Awarded to a Senior or graduate accounting student.", **_USCD)) == {"undergrad", "graduate"}
+    assert set(lv("Eckstein Military", "For a veteran majoring in a program of the College of Business (graduate or "
+                  "undergraduate).")) == {"undergrad", "graduate"}
+    # "Jane Doe, Ph.D." in a name is a person, not a doctoral award
+    assert lv("The Mike Harris, Ph.D. Scholarship", "For sophomores, juniors, and seniors in business.") == ["undergrad"]
+    assert lv("McDaniel Scholarship (Undergrad)", "This scholarship is for Biology majors.") in ([], ["undergrad"])
+    # a future perk is not the level: "guaranteed admission into the MBA or MSA program"
+    assert lv("Business Scholar Award", "For incoming freshmen. Recipients are guaranteed admission into the ECU MBA "
+              "or MSA program upon completion of their undergraduate degree.") == ["hs_senior"]
+    # the hard filter: an undergraduate is ruled out, a graduate student is not
+    ug = _p(state="SC", level="undergrad", class_year="junior", current_school="usc", majors=["Business"])
+    gr = _p(state="SC", level="graduate", current_school="usc", majors=["Business"])
+    mba = sch("m", "Darla Moore Fellowships - MBAs", "Graduate fellowships", **_USCD)
+    assert _checks(mba, ug)["Education level"].result == "fail"
+    assert _checks(mba, gr)["Education level"].result == "pass"
+
+
 def test_unit_check_is_never_a_certain_pass():
     nurse = _p(state="NC", level="undergrad", current_school="ecu", majors=["Nursing"])
     hhs = sch("h", "Pecheles", "For students in the College of Health and Human Sciences.", **_ECU)
