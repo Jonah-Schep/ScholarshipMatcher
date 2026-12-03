@@ -135,7 +135,8 @@ class Supervisor:
             pre = rubric.build_result(s, c, p, checks, rubric.heuristic_judgement(s, c, p), "heuristic", flags)
             candidates.append({"s": s, "c": c, "hash": row["content_hash"], "pre": pre, "flags": flags})
 
-        # Deterministic pre-rank caps LLM spend; ties break on key so the cut is stable. Items below the cap are not
+        # Deterministic pre-rank caps LLM spend: a school's general application first, then score, then
+        # `rubric.tie_key`, so the cut is stable and meaningful. Items below the cap are not
         # hidden: they stay in the results with their rule-based score, marked `below_cap` (pipeline-2).
         candidates.sort(key=lambda d: (not d["pre"].general_application, -d["pre"].match_score, rubric.tie_key(d["pre"])))
         if self.mode == "heuristic":                  # no agent calls to cap

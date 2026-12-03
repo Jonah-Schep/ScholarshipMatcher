@@ -267,6 +267,8 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
 The fix plan (`docs/fix_plan.md`) is finished; the open items below come from its "WP8 notes". Notes from the manual
 tests: `docs/manual_test_2026-11-1*.md`. On the real catalog the rule-based top tens still hold 8 known-ineligible awards,
 all "Verify" items D1 keeps visible (group limits, SC CHE programs for profiles with under ten matches).
+0. **Seeded-profile review (2026-12-02):** all seven issues addressed (rules-8 … rules-14; VT by a hand-entered row; see `docs/fix_plan.md`).
+   Open: LIFE reads as high-school-seniors-only, so current SC undergraduates may miss it (with item 5).
 1. **LLM merge of `levels`:** the Extractor adding `undergrad` re-admits current students the rules excluded
    ("incoming undergraduate", Merryman). The WP7 union cannot remove a wrong widening; needs a policy decision.
 2. **Small rule gaps:** VTCSOM (MD) awards pass for vet-med students; an affiliation passes a group check only on a

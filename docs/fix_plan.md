@@ -980,3 +980,40 @@ Moved here from CLAUDE.md's "Current state" so that file keeps only what is true
   Google Sites 36, SC CHE 9). Windows: 214 (VT 187 with every open detail page, Queen City 18 all ended, SC CHE 9).
 - **Checked in the running app (2026-11-14):** Profile form incl. Age and Affiliations, run header labels,
   empty-result page, "$0.00" amount flag. Not checked: the Data & audit page.
+
+
+## Seeded-profile review and rule fixes (2026-12-02)
+Fifteen made-up students (five per college, `scripts/seed_test_profiles.py`) were run rule-based on the Mac catalog
+(2,500 rows) and each top ten was read against the listing text. Seven problems were found; the rules for six were
+fixed, each checked by hand on every changed result across all 20 local profiles, with the regression corpus unchanged.
+- **Department awards (rules-8).** "College of X … Department of Y" took the whole college's fields; nested units now
+  count by the narrowest (`unit_chain_fields`). Theatre/dance became its own arts sub-field. 87 wrong-department awards
+  left five ECU/USC profiles.
+- **Unrecognised majors (rules-9).** A major outside `FIELDS` (Marine Science) made every major-limited award a
+  "Verify"; about 20 majors were added, and to the broad college lists. usc-tyler: 114 results (111 "Verify") → 16.
+- **Graduate awards reaching undergraduates (rules-10).** Generic enrollment wording, program letters (MACC, IMBA, MHR,
+  MSA) and names ("Graduate Fellowship", "(Grad)") are now read; "undergraduate GPA" and "a graduate of X High School"
+  are not levels. 56 graduate-only awards left undergraduate lists.
+- **Not one award (rules-11, pipeline-3).** Counselor-page links to lists, search sites and tips, and a fund that only
+  supports a university program, are an "Award type" fail (`scam.not_an_award`). "MSE" is materials science;
+  "doing a Summer internship" is a specific group.
+- **Fallback routes and amount sentences (rules-12).** "… lived at the Masonic Orphanage. If no such applicant exists,
+  … a freshman from Pitt County" gives restrictive unknowns, not a pass or a fail (`FALLBACK`). Amount and renewal
+  sentences no longer set levels or class years (Palmetto Fellows had opened to current juniors).
+- **Score ties (rubric-7, pipeline-4).** Up to all 30 of a top 30 shared one score and sorted alphabetically; ties now
+  break on requirements met, score, chance, stated amount, overlap and deadline (`rubric.tie_key`), also for the
+  AI-review pre-rank.
+- **Graduate programs (rules-13).** Program letters and "Master of …" name the field; a graduate "Business
+  Administration" major is the MBA (`student_majors`). usc-robert: 93 → 44 results.
+- **VT catalog (rules-14, rubric-8, pipeline-5).** VT's public portal lists only ~190 "Apply-To" awards (all four
+  listing pages were scraped; the External tab holds one award); most VT funds are reached through the sign-in General
+  Scholarship Application, which must not be scraped. It is now a hand-entered row
+  (`manual_sources/vt_general_application.csv`, `school = vt`, `aid_type = general_application`), listed first with
+  "Start here" and no chance estimate.
+- **Eval (real Mac catalog, 2,501 rows, as of 2026-12-02, rule-based), rules-7/rubric-6 → rules-14/rubric-8:** eligible
+  781 → 680, known-ineligible shown 16 → 16, in top tens 4 → 5, eligible lost 1 → 1 (r1p4 / MIT Scholars, unchanged).
+  The extra top-ten item is r1p2's VT Tribal Match Scholarship: still a restrictive "Verify" (1.6% chance), it rose
+  from rank 11 to 6 because three non-awards ranked above it are gone. Corpus: 63 shown, 19 known-ineligible, 15 in
+  top tens, 0 eligible lost.
+- **Still open:** LIFE is read as high-school-seniors-only, so current SC undergraduates may miss it (waits on the
+  supplement values); the LLM `levels` union (CLAUDE.md "Still to fix" 1) can still widen a graduate award.

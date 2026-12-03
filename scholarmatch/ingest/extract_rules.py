@@ -195,7 +195,7 @@ def names_undergrads(text: str) -> bool:
 # Generic graduate wording ("graduate students", "master's", "Ph.D."), whole words: "undergraduate students" and
 # "graduates of" are not graduate level.
 _GRAD_GENERIC = re.compile(r"(?<!under)\bgraduate (?:or|and|and/or) undergraduate|"
-                           r"(?<!under)\bgraduate[- ](?:(?!of\b|from\b)[a-z]+ )?(?:students?|programs?|degrees?|level|school|studies|study|"
+                           r"(?<!under)\bgraduate[- ](?:(?!(?:of|from|high|this|next|in|with|and|or|their|the|a|an|by)\b)[a-z]+ )?(?:students?|programs?|degrees?|level|school|studies|study|"
                            r"fellowships?|education|assistantships?|certificates?)\b|"
                            r"\bmaster(?:'|’)?s\b|\bdoctoral\b|(?<!, )\bph\.?\s?d\b", re.I)    # not "Jane Doe, Ph.D."
 # A listing NAME that marks a graduate award ("… Graduate Fellowship", "(Grad)", "Doctoral", "Fellowships - MBAs").

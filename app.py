@@ -227,9 +227,11 @@ def page_matches(pid: str) -> None:
     results = results[: int(top_n)]
 
     st.dataframe(pd.DataFrame([{
-        "Scholarship": r.name, "Match": r.match_score, "Est. chance": r.win_probability, "Effort (h)": r.effort_hours,
+        "Scholarship": r.name, "Match": r.match_score,
+        "Est. chance": None if r.general_application else r.win_probability, "Effort (h)": r.effort_hours,
         "Award": r.amount_display, "Expected value": r.expected_value, "Deadline": r.deadline or "—",
-        "Fit": "rules only" if r.below_cap else r.judgement.fit if r.judgement else "", "From": r.source} for r in results]),
+        "Fit": "general application" if r.general_application else "rules only" if r.below_cap
+        else r.judgement.fit if r.judgement else "", "From": r.source} for r in results]),
         hide_index=True, width="stretch",
         column_config={"Match": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f"),
                        "Est. chance": st.column_config.NumberColumn(format="percent"),
@@ -273,11 +275,15 @@ def result_card(pid: str, p: StudentProfile, r: MatchResult, rank: int, is_saved
             st.rerun()
         m = st.columns(6)
         m[0].metric("Match", f"{r.match_score:.0f}/100")
-        m[1].metric("Est. chance", f"{r.win_probability:.0%}")
+        m[1].metric("Est. chance", "—" if r.general_application else f"{r.win_probability:.0%}")
         m[2].metric("Effort", f"~{r.effort_hours:g} h")
         m[3].metric("Award", money(r.amount_value) if r.amount_value else "Varies")
         m[4].metric("Expected value", money(r.expected_value))
         m[5].metric("Deadline", r.deadline or "Not listed")
+        if r.general_application:
+            st.info("**Start here.** One application that puts you in the running for most of this school's "
+                    "scholarships, which are not listed one by one. Complete it first; the chance estimate does not "
+                    "apply.")
         if r.below_cap:
             st.caption("Checked by rules only: it ranked below the AI-review cap on the rule-based pre-score, so the "
                        "agents never read it. Fit, score and chance come from the rules alone.")
