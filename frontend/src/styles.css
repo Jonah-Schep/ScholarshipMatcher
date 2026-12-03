@@ -239,7 +239,7 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
   background: var(--chip); color: var(--chip-text); }
 .fit.strong { background: var(--accent-soft); color: var(--accent-soft-text); }
 .facts { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-.facts dt { font-size: 0.75rem; color: var(--muted); }
+.facts dt { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
 .facts dd { margin: 0.1rem 0 0; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .facts dd.urgent { color: var(--urgent); }
 .tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -284,6 +284,18 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .faq-answer { color: var(--chip-text); }
 .faq-answer p, .faq-answer ul, .faq-answer ol { margin: 0.6rem 0 0; }
 .faq-answer li { margin: 0.3rem 0; }
+.faq details { scroll-margin-top: 8.5rem; }
+.faq details.target { border-color: var(--accent); }
+.faq-back { position: sticky; top: 4.6rem; z-index: 5; padding: 0.5rem 0; margin: -0.5rem 0 0.75rem;
+  background: var(--bg); }
+.faq-back button { border-radius: 999px; padding-inline: 1rem; }
+
+/* "i" next to anything the FAQ explains */
+.info { display: inline-flex; vertical-align: -0.15em; color: var(--muted); text-decoration: none; border-radius: 50%;
+  padding: 2px; margin: -2px 0; }
+.info:hover, .info:focus-visible { color: var(--accent); }
+.tag-with-info { display: inline-flex; align-items: center; gap: 0.3rem; }
+.match { scroll-margin-top: 5.5rem; }
 
 /* ---------- page heads, empty states, profile ---------- */
 .page-head { margin-bottom: 1.25rem; }
@@ -322,6 +334,8 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 
 @media (max-width: 860px) {
   .topbar { position: static; }
+  .faq-back { top: 0; }
+  .match, .faq details { scroll-margin-top: 4rem; }
   .topbar-inner, .content, .footer-inner { padding-inline: 1rem; }
   /* Row 1: brand and profile switcher. Row 2: the page nav, scrolling sideways if it ever overflows. */
   .topbar-inner { gap: 0.25rem 0.75rem; flex-wrap: nowrap; display: grid; grid-template-columns: auto minmax(0, 1fr);

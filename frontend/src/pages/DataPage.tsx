@@ -1,13 +1,16 @@
 import { useParams } from "react-router-dom";
 import { api, ApiError, unwrap } from "../api/client";
+import { type FaqId, InfoLink, useRestore } from "../components/InfoLink";
 import { useLoad } from "../lib";
 
 type Counts = Record<string, number>;
 
-function CountTable({ title, counts }: { title: string; counts: Counts }) {
+function CountTable({ title, counts, faq, about }: { title: string; counts: Counts; faq?: FaqId; about?: string }) {
   return (
     <div>
-      <h4>{title}</h4>
+      <h4>
+        {title} {faq && <InfoLink faq={faq} about={about ?? title} />}
+      </h4>
       <table>
         <tbody>
           {Object.entries(counts)
@@ -39,6 +42,7 @@ export function DataPage() {
   }, [pid]);
 
   const s = stats.data as { by_source?: Counts; by_status?: Counts; scam?: Counts; llm_extracted?: number } | undefined;
+  useRestore(stats.data !== undefined && audit.data !== undefined);
   return (
     <section>
       <h2>Data &amp; audit</h2>
@@ -46,9 +50,9 @@ export function DataPage() {
       {s && (
         <>
           <div className="grid3">
-            <CountTable title="By source" counts={s.by_source ?? {}} />
-            <CountTable title="By status (ended awards are kept, never shown)" counts={s.by_status ?? {}} />
-            <CountTable title="Scam screen" counts={s.scam ?? {}} />
+            <CountTable title="By source" counts={s.by_source ?? {}} faq="sources" about="where the scholarships come from" />
+            <CountTable title="By status (ended awards are kept, never shown)" counts={s.by_status ?? {}} faq="missing" about="why scholarships are left out" />
+            <CountTable title="Scam screen" counts={s.scam ?? {}} faq="scams" about="the scam screen" />
           </div>
           <p className="muted small">AI-extracted criteria cached for {s.llm_extracted ?? 0} scholarships.</p>
         </>

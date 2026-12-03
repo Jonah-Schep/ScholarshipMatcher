@@ -151,6 +151,7 @@ Full sequence diagram: `docs/architecture.md`.
 | Supervisor checks / retry policy | `agents/supervisor.py` |
 | API route or response shape | `scholarmatch/api/app.py`, `api/schemas.py`, `tests/test_api.py`; logic both front ends need goes in `profile_io.py` / `run_summary.py`; then regenerate the web app's types |
 | Web app page or component | `frontend/src/pages/`, `frontend/src/components/`; routes in `frontend/src/main.tsx` |
+| FAQ links ("i" icons) | `components/InfoLink.tsx`: `InfoLink faq="<id>"` links to `/faq#<id>` (ids = `FaqId`, one per answer in `FaqPage.tsx`) and records where the student was; the FAQ's back button returns there and `useRestore(ready)` scrolls back (Matches also restores filters, sort and the open card) |
 | New scraper | new module in `scrapers/`, register in `scrapers/runner.py`, add a trimmed real fixture + parser test |
 
 ## Testing notes

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, unwrap } from "../api/client";
+import { InfoLink, useRestore } from "../components/InfoLink";
 import { useApp } from "../Layout";
 import { errorText, useLoad } from "../lib";
 
@@ -69,6 +70,7 @@ export function AdvisorPage() {
     }
   }
 
+  useRestore(options.data !== undefined);
   if (options.error) return <div className="notice error">{options.error}</div>;
   if (options.data && options.data.size === 0 && !rawKey) // a link to one scholarship still opens its chat
     return (
@@ -94,7 +96,7 @@ export function AdvisorPage() {
       {!health.llm_available && (
         <div className="notice info">
           AI chat is off (rule-based mode). Asking still works: you get what the app already knows about the award, its
-          score breakdown and any Verify notes.
+          score breakdown and any Verify notes. <InfoLink faq="modes" about="AI review and rule-based mode" />
         </div>
       )}
       <label className="field">
@@ -112,7 +114,7 @@ export function AdvisorPage() {
       </label>
       <p className="muted small">
         Answers are grounded in the listing and your match analysis. The advisor won't guess facts that aren't in the
-        listing, and it won't write your essays for you.
+        listing, and it won't write your essays for you. <InfoLink faq="advisor" about="what the advisor can answer" />
       </p>
 
       <div className="chat">

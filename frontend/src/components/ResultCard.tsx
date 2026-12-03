@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { MatchResult } from "../api/client";
+import { cardDomId, type FaqId, InfoLink, type View } from "./InfoLink";
 import { amountLabel, daysUntil, fitLabel, pct, shortDate } from "../lib";
 
 const MARK = { pass: "✓", fail: "✕", unknown: "?" } as const;
@@ -17,6 +19,8 @@ export function ResultCard({
   reviewCap,
   saved,
   onToggleSave,
+  view,
+  startOpen = false,
 }: {
   r: MatchResult;
   pid: string;
@@ -25,7 +29,18 @@ export function ResultCard({
   reviewCap: number;
   saved: boolean;
   onToggleSave: () => void;
+  /** The Matches page's filters and sort, so the FAQ's back button can restore them. */
+  view?: View;
+  /** Open "Why this match" on mount (returning from the FAQ to this card). */
+  startOpen?: boolean;
 }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (startOpen && details.current) details.current.open = true;
+  }, [startOpen]);
+  const info = (faq: FaqId, about: string) => (
+    <InfoLink faq={faq} about={about} card={r.scholarship_key} cardName={r.name} view={view} />
+  );
   const j = r.judgement;
   const flags = r.flags ?? [];
   const days = daysUntil(r.deadline, asOf);
@@ -37,12 +52,13 @@ export function ResultCard({
   );
 
   return (
-    <article className="match">
+    <article className="match" id={cardDomId(r.scholarship_key)}>
       <div className="match-head">
         <div>
           <span className={`fit ${j?.fit === "strong" && !r.below_cap ? "strong" : ""} ${r.below_cap ? "rules" : ""}`}>
             {r.below_cap ? "Rules only" : fitLabel(r)} · {Math.round(r.match_score)}
           </span>
+          {r.below_cap ? info("rules-only", "rules-only matches") : info("score", "the fit and match score")}
           <h3>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</h3>
           <p className="sub">
             {r.sponsor || r.source}
@@ -64,8 +80,8 @@ export function ResultCard({
       </div>
 
       <dl className="facts">
-        <div><dt>Chance</dt><dd>{pct(r.win_probability)}</dd></div>
-        <div><dt>Effort</dt><dd>{r.effort_hours < 1 ? "<1" : Math.round(r.effort_hours)} h</dd></div>
+        <div><dt>Chance {info("chance", "the chance estimate")}</dt><dd>{pct(r.win_probability)}</dd></div>
+        <div><dt>Effort {info("effort", "the effort estimate")}</dt><dd>{r.effort_hours < 1 ? "<1" : Math.round(r.effort_hours)} h</dd></div>
         <div><dt>Essays</dt><dd>{essays ?? "—"}</dd></div>
         <div>
           <dt>Due</dt>
@@ -75,17 +91,22 @@ export function ResultCard({
 
       {(flags.length > 0 || reuse) && (
         <div className="tags">
-          {flags.length > 0 && <span className="tag warn">Verify · {flags.length}</span>}
+          {flags.length > 0 && (
+            <span className="tag-with-info">
+              <span className="tag warn">Verify · {flags.length}</span>
+              {info("verify", "“Verify” flags")}
+            </span>
+          )}
           {reuse && <span className="tag" title={reuse}>Reuse “{essayName(reuse)}”</span>}
         </div>
       )}
 
-      <details>
+      <details ref={details}>
         <summary>Why this match</summary>
         {r.below_cap && (
           <p className="small rules-note">
             Not reviewed by the AI agents: it ranked below the top {reviewCap} on the rule-based pre-score. The fit,
-            score and chance below come from the rules alone.
+            score and chance below come from the rules alone. {info("rules-only", "rules-only matches")}
           </p>
         )}
         {j?.summary && <p className="small">{j.summary}</p>}
@@ -115,7 +136,7 @@ export function ResultCard({
 
         {(r.hard_checks ?? []).length > 0 && (
           <>
-            <h4>Eligibility checks</h4>
+            <h4>Eligibility checks {info("verify", "unconfirmed requirements")}</h4>
             <ul className="plain checklist">
               {r.hard_checks!.map((h, i) => (
                 <li key={i}>
@@ -127,7 +148,7 @@ export function ResultCard({
           </>
         )}
 
-        <h4>Score breakdown</h4>
+        <h4>Score breakdown {info("score", "the match score")}</h4>
         <div className="scroll">
           <table>
             <tbody>
@@ -143,7 +164,9 @@ export function ResultCard({
         </div>
         <p className="muted small">
           Chance is an estimate, not a statistic.
-          {r.expected_value != null && ` Expected value ${amountLabel(undefined, r.expected_value)}.`}
+          {r.expected_value != null && (
+            <> Expected value {amountLabel(undefined, r.expected_value)} {info("expected-value", "expected value")}.</>
+          )}
           {req.length > 0 &&
             ` Needs: ${req.map(([k, v]) => `${k.replaceAll("_", " ")}${typeof v === "number" ? ` ${v}` : Array.isArray(v) ? ` (${v.join(", ")})` : ""}`).join(", ")}.`}
         </p>

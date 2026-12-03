@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, type ProfileIn, type ProfileOut, type Schemas, unwrap } from "../api/client";
 
 type EssayOut = Schemas["EssayOut"];
+import { InfoLink, useRestore } from "../components/InfoLink";
 import { useApp } from "../Layout";
 import { errorText, splitLines, useLoad } from "../lib";
 
@@ -164,6 +165,7 @@ export function ProfilePage() {
     }
   }
 
+  useRestore(loaded.data !== undefined);
   if (loaded.loading && loaded.data === undefined) return <p className="muted">Loading…</p>;
   if (loaded.error) return <div className="notice error">{loaded.error}</div>;
 
@@ -173,7 +175,7 @@ export function ProfilePage() {
         <h2>Your profile {exists ? "" : <span className="muted small">(new: “{pid}”)</span>}</h2>
         <p className="muted small">
           Stored only on this computer. Name, exact location and demographics are used by local rule checks and are
-          never sent to an AI model.
+          never sent to an AI model. <InfoLink faq="privacy" about="what happens to your information" />
         </p>
       </div>
 
@@ -403,7 +405,7 @@ export function ProfilePage() {
         </div>
       </form>
 
-      <h3>Past essays</h3>
+      <h3>Past essays <InfoLink faq="privacy" about="how your essays are used" /></h3>
       <p className="muted small">
         Upload essays you've already written (.txt or .pdf). The text is stored on this computer. It is sent to the AI
         once, with your name, county, city and high school removed, to pull out a short list of themes; after that only

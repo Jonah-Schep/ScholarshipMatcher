@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { api, ApiError, type Job, type MatchResult, type RunView, unwrap } from "../api/client";
+import { type FaqId, InfoLink, type Restore, useRestore } from "../components/InfoLink";
 import { ResultCard } from "../components/ResultCard";
 import { useApp } from "../Layout";
 import { daysUntil, errorText, shortDate, useLoad } from "../lib";
@@ -135,12 +136,19 @@ const FILTERS: [Filter, string][] = [
 export function MatchesPage() {
   const { pid = "" } = useParams();
   const { meta, profiles } = useApp();
-  const [sort, setSort] = useState(meta.sorts[0] ?? "Best overall match");
-  const [hideUnverified, setHideUnverified] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
+  // Back from the FAQ: start with the filters, sort and page length the student left with.
+  const location = useLocation();
+  const [back] = useState(() => (location.state as { restore?: Restore } | null)?.restore?.view);
+  const [sort, setSort] = useState(String(back?.sort ?? meta.sorts[0] ?? "Best overall match"));
+  const [hideUnverified, setHideUnverified] = useState(back?.hideUnverified === true);
+  const [filter, setFilter] = useState<Filter>((back?.filter as Filter | undefined) ?? "all");
   const [force, setForce] = useState(false);
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [filter, sort, hideUnverified]);
+  const [limit, setLimit] = useState(Number(back?.limit ?? PAGE));
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) firstView.current = false; // keep a restored page length
+    else setLimit(PAGE);
+  }, [filter, sort, hideUnverified]);
   const known = profiles.includes(pid);
 
   const run = useLoad(async (): Promise<RunView | null> => {
@@ -163,6 +171,9 @@ export function MatchesPage() {
   const savedKeys = new Set((saved.data ?? []).map((s) => s.key));
   const reloadRun = run.reload;
   const { job, running, error, start } = useRunJob(pid, reloadRun);
+  const restore = useRestore(run.data !== undefined && profile.data !== undefined);
+  const view = { filter, sort, hideUnverified, limit };
+  const info = (faq: FaqId, about: string) => <InfoLink faq={faq} about={about} view={view} />;
 
   if (!known)
     return (
@@ -214,6 +225,8 @@ export function MatchesPage() {
       reviewCap={reviewedCount}
       saved={savedKeys.has(r.scholarship_key)}
       onToggleSave={() => toggleSave(r.scholarship_key)}
+      view={view}
+      startOpen={restore?.card === r.scholarship_key}
     />
   );
   const reuse = results.filter((r) => r.judgement?.essay_reuse === "full" || r.judgement?.essay_reuse === "partial").length;
@@ -253,11 +266,13 @@ export function MatchesPage() {
             <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
             Re-run from scratch
           </label>
+          {info("same-results", "re-running a match")}
           {v && (
             <span className="hero-meta">
               {v.review_mode}
               {belowCap > 0 && ` · ${belowCap} more by rules only`} · {shortDate(v.as_of)}
-              {v.stale && <span className="stale"> · profile or catalog changed, refresh</span>}
+              {v.stale && <span className="stale"> · profile or catalog changed, refresh</span>}{" "}
+              {info("modes", "AI review and rule-based mode")}
             </span>
           )}
         </div>
@@ -283,7 +298,8 @@ export function MatchesPage() {
             {v.total_results === 0 ? (
               <div className="notice warn">
                 <p>
-                  <strong>No matches right now.</strong> Nothing was hidden silently; the reasons are below.
+                  <strong>No matches right now.</strong> Nothing was hidden silently; the reasons are below.{" "}
+                  {info("missing", "why scholarships are left out")}
                 </p>
                 <p>
                   Try: add colleges you're applying to · fill in GPA, county and major · turn off no-essay only · lower
@@ -337,7 +353,7 @@ export function MatchesPage() {
                     {ruleCards.length > 0 && (
                       <section aria-labelledby="rules-only-head" className="rules-only">
                         <div className="rules-only-head">
-                          <h3 id="rules-only-head">Checked by rules only</h3>
+                          <h3 id="rules-only-head">Checked by rules only {info("rules-only", "rules-only matches")}</h3>
                           <p className="muted small">
                             These pass every rule check but ranked below the top {reviewedCount} that the AI reviewers
                             read, so their fit and chance come from the rules alone. Open the listing to judge the fit
@@ -363,7 +379,11 @@ export function MatchesPage() {
             )}
 
             <details className="panel" style={{ marginTop: "1.5rem" }}>
-              <summary>Why not the others? ({excluded} excluded)</summary>
+              <summary>
+                <span>
+                  Why not the others? ({excluded} excluded) {info("missing", "why scholarships are left out")}
+                </span>
+              </summary>
               <table>
                 <tbody>
                   {Object.entries(v.exclusion_counts).map(([reason, n]) => (

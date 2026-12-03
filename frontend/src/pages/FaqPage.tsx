@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { FaqId, ReturnTo } from "../components/InfoLink";
 
 /* Plain-language answers to the questions students ask most. The numbers mirror `scholarmatch/matching/rubric.py`
  * (rubric-6) and `matching/hard_filter.py`: when either changes (a RUBRIC_VERSION bump), update this page too. */
 
 interface Qa {
+  id: FaqId; // the anchor InfoLink points at: /faq#<id>
   q: string;
   a: ReactNode;
 }
@@ -13,6 +16,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
     title: "Your results",
     items: [
       {
+        id: "chance",
         q: "How is the chance of winning worked out?",
         a: (
           <>
@@ -53,6 +57,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "score",
         q: "What is the match score (the number next to the fit)?",
         a: (
           <>
@@ -69,6 +74,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "fit",
         q: "How is the fit (strong, moderate, weak) decided?",
         a: (
           <>
@@ -86,6 +92,24 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "rules-only",
+        q: "What does \u201cRules only\u201d mean on a card?",
+        a: (
+          <>
+            <p>
+              With AI review on, each run sends only the highest-ranked candidates (30 by default) to the AI reviewers,
+              because reading every listing would take too long. The others still pass every rule check, so they stay
+              in your list, after the reviewed ones, under "Checked by rules only".
+            </p>
+            <p>
+              Their fit, score and chance come from the rules alone (keyword overlap, as in rule-based mode), so open
+              the listing and judge the fit yourself. In rule-based mode there is no such limit.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "effort",
         q: "How is the effort in hours estimated?",
         a: (
           <>
@@ -102,6 +126,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "expected-value",
         q: "What does “expected value” mean?",
         a: (
           <p>
@@ -116,6 +141,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
     title: "Flags and missing results",
     items: [
       {
+        id: "verify",
         q: "What does “Verify” mean?",
         a: (
           <>
@@ -129,6 +155,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "missing",
         q: "Why isn't a scholarship I know about in my results?",
         a: (
           <>
@@ -146,6 +173,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "scams",
         q: "How are scams filtered out?",
         a: (
           <p>
@@ -157,6 +185,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "varies",
         q: "Why does an amount say “Varies”?",
         a: (
           <p>
@@ -171,6 +200,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
     title: "Privacy and AI",
     items: [
       {
+        id: "privacy",
         q: "What happens to my personal information?",
         a: (
           <>
@@ -186,6 +216,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "modes",
         q: "What is the difference between “AI review on” and “Rule-based mode”?",
         a: (
           <p>
@@ -198,6 +229,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "ai-limits",
         q: "Can the AI decide the numbers or hide a scholarship?",
         a: (
           <p>
@@ -213,6 +245,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
     title: "Using ScholarMatch",
     items: [
       {
+        id: "same-results",
         q: "Why didn't my results change when I ran matching again?",
         a: (
           <p>
@@ -223,6 +256,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "sources",
         q: "Where do the scholarships come from, and how current are they?",
         a: (
           <p>
@@ -234,6 +268,7 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
         ),
       },
       {
+        id: "advisor",
         q: "What can I ask the Advisor?",
         a: (
           <p>
@@ -249,15 +284,53 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
 ];
 
 export function FaqPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const from = (location.state as { from?: ReturnTo } | null)?.from;
+  const target = decodeURIComponent(location.hash.slice(1));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(target ? [target] : []));
+
+  // Arriving from an info icon: open that answer and bring it into view.
+  useEffect(() => {
+    if (!target) return;
+    setOpen((o) => new Set(o).add(target));
+    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: "start" }));
+  }, [target]);
+
+  const toggle = (id: string, isOpen: boolean) =>
+    setOpen((o) => {
+      const next = new Set(o);
+      if (isOpen) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   return (
     <section className="faq">
+      {from && (
+        <div className="faq-back">
+          <button
+            onClick={() =>
+              navigate(from.path, { state: { restore: { scrollY: from.scrollY, card: from.card, view: from.view } } })
+            }
+          >
+            <span aria-hidden="true">←</span> Back to {from.label}
+          </button>
+        </div>
+      )}
       <h2>Questions and answers</h2>
       <p className="muted">How ScholarMatch finds, filters and scores scholarships, in plain language.</p>
       {SECTIONS.map((s) => (
         <div key={s.title}>
           <h4>{s.title}</h4>
           {s.items.map((it) => (
-            <details key={it.q}>
+            <details
+              key={it.id}
+              id={it.id}
+              className={it.id === target ? "target" : ""}
+              open={open.has(it.id)}
+              onToggle={(e) => toggle(it.id, e.currentTarget.open)}
+            >
               <summary>{it.q}</summary>
               <div className="faq-answer">{it.a}</div>
             </details>
