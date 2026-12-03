@@ -173,7 +173,7 @@ Full sequence diagram: `docs/architecture.md`.
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
 - Tests: 266 collected = 262 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-14`, `p5`, `rubric-8`, `checks-2`, `pipeline-5`.
+- Versions: `rules-15`, `p5`, `rubric-8`, `checks-2`, `pipeline-5`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.

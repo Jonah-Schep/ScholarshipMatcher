@@ -28,7 +28,7 @@ SCHOOLS = {  # AcademicWorks portals we scrape -> display name, state
 }
 
 # --- Versions: bump when prompts / rules change so caches invalidate cleanly ---
-RULES_VERSION = "rules-14"
+RULES_VERSION = "rules-15"
 PROMPT_VERSION = "p5"
 RUBRIC_VERSION = "rubric-8"
 # Supervisor acceptance checks (quote length, criterion relevance, the held-out drop check). They change which agent
