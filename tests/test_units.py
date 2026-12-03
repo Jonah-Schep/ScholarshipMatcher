@@ -1475,3 +1475,19 @@ def test_offline_essay_themes_carry_no_name_or_place():
     assert "leadership" in themes
     contact = essay_themes(OfflineLLM(), "e.txt", "Write to morgan@example.org or call 540-555-0100 about leadership.")
     assert not {"email", "phone", "example"} & set(contact) and "leadership" in contact
+
+
+def test_score_ties_break_on_requirements_met_then_chance():
+    """rubric-7: equal scores no longer sort alphabetically."""
+    from scholarmatch.matching import rubric
+    from scholarmatch.models import HardCheck, MatchResult
+
+    def res(name, passes, chance=0.25, amount=None, deadline="2027-01-15"):
+        checks = [HardCheck(name="Enrollment", result="pass", detail="")] + \
+                 [HardCheck(name=f"c{i}", result="pass", detail="") for i in range(passes)]
+        return MatchResult(scholarship_key=name, name=name, url="", source="t", hard_checks=checks, match_score=82.5,
+                           win_probability=chance, amount_value=amount, deadline=deadline, mode="heuristic")
+    rows = [res("A few checks", 1), res("B more checks", 3), res("C higher chance", 1, chance=0.3),
+            res("D amount", 1, amount=1000), res("E no deadline", 1, deadline=None)]
+    order = [r.name for r in rubric.sort_results(rows, "Best overall match")]
+    assert order == ["B more checks", "C higher chance", "D amount", "A few checks", "E no deadline"]

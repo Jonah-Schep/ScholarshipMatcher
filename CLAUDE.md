@@ -172,7 +172,7 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 263 collected = 259 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Tests: 264 collected = 260 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
 - Versions: `rules-12`, `p5`, `rubric-7`, `checks-2`, `pipeline-4`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
