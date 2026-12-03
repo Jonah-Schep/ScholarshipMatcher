@@ -10,8 +10,8 @@ export function ErrorPage() {
       : String(error);
   return (
     <main className="content">
-      <h2>Something went wrong</h2>
-      <div className="notice error">{detail}</div>
+      <h1>Something went wrong</h1>
+      <div className="notice error" role="alert">{detail}</div>
       <p>
         Your data is safe: it is stored by the ScholarMatch API, not in this page. <Link to="/">Start again</Link> or
         reload the page.

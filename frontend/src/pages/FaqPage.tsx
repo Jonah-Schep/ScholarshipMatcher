@@ -303,7 +303,12 @@ export function FaqPage() {
   useEffect(() => {
     if (!target) return;
     setOpen((o) => new Set(o).add(target));
-    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => {
+      const item = document.getElementById(target);
+      item?.scrollIntoView({ block: "start" });
+      // Put keyboard focus on the opened answer, so Tab and screen readers continue from there (WCAG 2.4.3).
+      item?.querySelector("summary")?.focus({ preventScroll: true });
+    });
   }, [target]);
 
   const toggle = (id: string, isOpen: boolean) =>
@@ -320,18 +325,20 @@ export function FaqPage() {
         <div className="faq-back">
           <button
             onClick={() =>
-              navigate(from.path, { state: { restore: { scrollY: from.scrollY, card: from.card, view: from.view } } })
+              navigate(from.path, {
+                state: { restore: { scrollY: from.scrollY, card: from.card, view: from.view, faq: from.faq } },
+              })
             }
           >
             <span aria-hidden="true">←</span> Back to {from.label}
           </button>
         </div>
       )}
-      <h2>Questions and answers</h2>
+      <h1>Questions and answers</h1>
       <p className="muted">How ScholarMatch finds, filters and scores scholarships, in plain language.</p>
       {SECTIONS.map((s) => (
         <div key={s.title}>
-          <h4>{s.title}</h4>
+          <h2 className="kicker">{s.title}</h2>
           {s.items.map((it) => (
             <details
               key={it.id}

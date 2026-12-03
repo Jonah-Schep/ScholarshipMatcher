@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { MatchResult } from "../api/client";
 import { cardDomId, type FaqId, InfoLink, type View } from "./InfoLink";
-import { amountLabel, daysUntil, fitLabel, pct, shortDate } from "../lib";
+import { amountLabel, daysUntil, dueIn, fitLabel, pct, shortDate } from "../lib";
 
 const MARK = { pass: "✓", fail: "✕", unknown: "?" } as const;
 
@@ -65,7 +65,7 @@ export function ResultCard({
               {r.below_cap ? info("rules-only", "rules-only matches") : info("score", "the fit and match score")}
             </>
           )}
-          <h3>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</h3>
+          <h2>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</h2>
           <p className="sub">
             {r.sponsor || r.source}
             {amount !== "Varies" && ` · ${amount}`}
@@ -75,7 +75,7 @@ export function ResultCard({
           className={`icon ${saved ? "on" : ""}`}
           onClick={onToggleSave}
           aria-pressed={saved}
-          aria-label={saved ? `Remove ${r.name} from saved` : `Save ${r.name}`}
+          aria-label={`Save ${r.name}`}
           title={saved ? "Saved" : "Save"}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor"
@@ -94,7 +94,14 @@ export function ResultCard({
         <div><dt>Essays</dt><dd>{essays ?? "—"}</dd></div>
         <div>
           <dt>Due</dt>
-          <dd className={days !== null && days <= 14 ? "urgent" : ""}>{shortDate(r.deadline)}</dd>
+          {days !== null && days <= 14 ? (
+            <dd className="urgent">
+              {shortDate(r.deadline)}
+              <span className="due-in">{dueIn(days)}</span>
+            </dd>
+          ) : (
+            <dd>{shortDate(r.deadline)}</dd>
+          )}
         </div>
       </dl>
 
@@ -137,7 +144,7 @@ export function ResultCard({
 
         {j && j.fit_evidence.length > 0 && (
           <>
-            <h4>What they want · what you have</h4>
+            <h3 className="kicker">What they want · what you have</h3>
             <div className="evidence">
               {j.fit_evidence.map((e, i) => (
                 <figure key={i}>
@@ -153,7 +160,7 @@ export function ResultCard({
 
         {(r.hard_checks ?? []).length > 0 && (
           <>
-            <h4>Eligibility checks {info("verify", "unconfirmed requirements")}</h4>
+            <h3 className="kicker">Eligibility checks {info("verify", "unconfirmed requirements")}</h3>
             <ul className="plain checklist">
               {r.hard_checks!.map((h, i) => (
                 <li key={i}>
@@ -165,7 +172,7 @@ export function ResultCard({
           </>
         )}
 
-        <h4>Score breakdown {info("score", "the match score")}</h4>
+        <h3 className="kicker">Score breakdown {info("score", "the match score")}</h3>
         <div className="scroll">
           <table>
             <tbody>

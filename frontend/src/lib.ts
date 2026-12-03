@@ -70,6 +70,13 @@ export function daysUntil(deadline: string | null | undefined, asOf: string): nu
   return Math.round((isoDay(deadline).getTime() - isoDay(asOf).getTime()) / 86_400_000);
 }
 
+/** How soon a deadline is, in words: "today", "tomorrow", "in 5 days" (so urgency is never shown by colour alone). */
+export function dueIn(days: number): string {
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}
+
 /** A short deadline such as "Jan 8" (no year: open deadlines fall within the coming year). */
 export function shortDate(d: string | null | undefined): string {
   if (!d) return "—";

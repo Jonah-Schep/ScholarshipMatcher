@@ -5,6 +5,10 @@
   --surface-2: #1b2741;
   --surface-3: #111a2b;
   --border: #26324d;
+  /* Outlines of controls (inputs, selects, buttons, chips) must reach 3:1 against every surface (WCAG 1.4.11):
+     4.1:1 on --bg, 3.7:1 on --surface, 3.4:1 on --surface-2. --border is for cards and dividers only. */
+  --field-border: #6b7896;
+  --field-border-hover: #8d99b3;
   --text: #f2efe8;
   --muted: #a3acbe;
   --accent: #f2b544;
@@ -41,9 +45,11 @@ a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickne
 a:hover { color: var(--accent-hover); }
 h1, h2, h3, h4 { line-height: 1.2; font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
 p { text-wrap: pretty; }
-h2 { margin: 0 0 0.75rem; font-size: 1.75rem; }
-h3 { font-size: 1.25rem; }
-h4 { margin: 1.25rem 0 0.5rem; font-family: inherit; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
+/* One h1 per page (the page title), h2 for its sections, h3 below that. `.kicker` is the small uppercase label look,
+   used on whichever heading level the outline needs. */
+h1 { margin: 0 0 0.75rem; font-size: 1.75rem; }
+h2, h3 { margin: 1em 0; font-size: 1.25rem; }
+.kicker { margin: 1.25rem 0 0.5rem; font-family: inherit; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.06em; color: var(--muted); }
 code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.85em; }
 pre { overflow-x: auto; background: var(--surface-3); padding: 0.75rem; border-radius: var(--radius-sm); }
@@ -70,6 +76,13 @@ pre { overflow-x: auto; background: var(--surface-3); padding: 0.75rem; border-r
 .pill.on .dot { background: var(--accent); }
 .faq-link { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
 .faq-link:hover, .faq-link.active { color: var(--text); }
+.pill .info { margin-right: -0.3rem; }
+/* "Skip to content": off screen until a keyboard user tabs to it. */
+.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--accent); color: var(--on-accent);
+  font-weight: 600; padding: 0.6rem 1rem; border-radius: var(--radius-sm); text-decoration: none; }
+.skip-link:focus { top: 0.75rem; }
+.skip-link:focus-visible { outline-color: var(--text); }
+main:focus { outline: none; }
 .profile-select { border-radius: 999px; padding: 0.45rem 2.3rem 0.45rem 0.95rem; min-height: 40px; }
 
 .content { flex: 1; max-width: 1320px; width: 100%; margin: 0 auto; padding: 1.75rem 2rem 3rem; min-width: 0; }
@@ -102,13 +115,13 @@ pre { overflow-x: auto; background: var(--surface-3); padding: 0.75rem; border-r
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 1rem; height: 1rem; }
 
 input, select, textarea, button, .button {
-  font: inherit; color: var(--text); background: var(--surface-3); border: 1px solid var(--border);
+  font: inherit; color: var(--text); background: var(--surface-3); border: 1px solid var(--field-border);
   border-radius: var(--radius-sm); padding: 0.55rem 0.8rem; min-width: 0;
 }
 input::placeholder, textarea::placeholder { color: #7d879b; }
 textarea { resize: vertical; }
 input, select, textarea { transition: border-color 0.15s; }
-input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: #3a4867; }
+input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: var(--field-border-hover); }
 /* One chevron for every select, drawn in the muted ink and inset like the text, instead of the platform arrow. */
 select {
   appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2.4rem;
@@ -116,14 +129,14 @@ select {
   background-repeat: no-repeat; background-position: right 0.9rem center;
 }
 select option { background: var(--surface-3); color: var(--text); }
-input[type="file"] { padding: 0.45rem; cursor: pointer; }
+input[type="file"] { padding: 0.45rem; cursor: pointer; max-width: 100%; }
 input[type="file"]::file-selector-button { font: inherit; font-weight: 500; color: var(--text); background: var(--surface);
-  border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.9rem; margin-right: 0.8rem; cursor: pointer; }
-input[type="file"]::file-selector-button:hover { border-color: #3a4867; }
+  border: 1px solid var(--field-border); border-radius: 8px; padding: 0.4rem 0.9rem; margin-right: 0.8rem; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { border-color: var(--field-border-hover); }
 button, .button { cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
   gap: 0.4rem; white-space: nowrap; min-height: 40px; font-weight: 500; background: var(--surface); color: var(--text); }
 button, .button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
-button:hover:not(:disabled), .button:hover { border-color: #3a4867; color: var(--text); }
+button:hover:not(:disabled), .button:hover { border-color: var(--field-border-hover); color: var(--text); }
 button:active:not(:disabled), .button:active { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: default; }
 /* A disabled gold button at half opacity turns mud-brown; show it as a quiet outline instead. */
@@ -164,10 +177,10 @@ details.plain-summary > summary { justify-content: flex-start; }
 
 .panel, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
 .card { margin: 1rem 0; }
-.card h3 { margin: 0 0 0.2rem; }
+.card h2 { margin: 0 0 0.2rem; }
 .card.saved { display: flex; justify-content: space-between; gap: 1rem; }
 .card.saved input { width: 100%; max-width: 32rem; margin-top: 0.5rem; }
-.panel > h3:first-child { margin-top: 0; }
+.panel > h2:first-child { margin-top: 0; }
 
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0.75rem 0; }
 .metrics.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -196,7 +209,7 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .profile-list a svg { flex: none; color: var(--muted); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s; }
 .profile-list a:hover { border-color: var(--accent); background: var(--surface-2); }
 .profile-list a:hover svg { color: var(--accent); transform: translateX(3px); }
-.welcome .panel > h3 { margin: 0 0 1rem; }
+.welcome .panel > h2 { margin: 0 0 1rem; }
 
 /* ---------- matches ---------- */
 .hero { background: var(--surface-2); border-radius: 24px; padding: 2rem 2.5rem; }
@@ -218,7 +231,7 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 
 .toolbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .chip-btn { min-height: 40px; padding: 0 1rem; border-radius: 999px; font-size: 0.9rem; background: var(--surface);
-  border: 1px solid var(--border); color: var(--text); font-weight: 500; }
+  border: 1px solid var(--field-border); color: var(--text); font-weight: 500; }
 .chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chip-btn[aria-pressed="true"]:hover:not(:disabled) { color: var(--on-accent); border-color: var(--accent-hover); background: var(--accent-hover); }
 .chip-btn .count { margin-left: 0.15rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -231,9 +244,9 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
   display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
 .match-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
 .match-head > div { min-width: 0; }
-.match h3 { margin: 0.6rem 0 0; font-size: 1.25rem; line-height: 1.25; }
-.match h3 a { color: var(--text); text-decoration: none; }
-.match h3 a:hover { color: var(--accent); }
+.match h2 { margin: 0.6rem 0 0; font-size: 1.25rem; line-height: 1.25; }
+.match h2 a { color: var(--text); text-decoration: none; }
+.match h2 a:hover { color: var(--accent); }
 .match .sub { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .fit { display: inline-block; font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.25rem 0.65rem;
   background: var(--chip); color: var(--chip-text); }
@@ -242,6 +255,10 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .facts dt { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
 .facts dd { margin: 0.1rem 0 0; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .facts dd.urgent { color: var(--urgent); }
+/* Urgency is said in words too, never by colour alone (WCAG 1.4.1). */
+.due-in { display: block; font-size: 0.75rem; font-weight: 600; }
+.due-list .due-in { color: var(--muted); font-weight: 500; }
+.due-list .due-in.urgent { color: var(--urgent); font-weight: 600; }
 .tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .tag { font-size: 0.82rem; font-weight: 500; border-radius: 8px; padding: 0.3rem 0.6rem; background: var(--accent-soft);
   color: var(--accent-soft-text); }
@@ -270,11 +287,11 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .due-date.urgent { background: var(--urgent-bg); color: var(--urgent); }
 .due-date small { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; }
 .due-date b { display: block; font-family: var(--display); font-size: 1.25rem; font-weight: 600; }
-.due-list span { font-weight: 600; font-size: 0.9rem; }
+.due-list .due-name { font-weight: 600; font-size: 0.9rem; }
 
 /* ---------- faq ---------- */
 .faq { max-width: 50rem; }
-.faq h4 { margin-top: 2rem; }
+.faq .kicker { margin-top: 2rem; }
 .faq details { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 0.85rem 1.1rem; }
 .faq details + details { margin-top: 0.5rem; }
@@ -291,31 +308,34 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 .faq-back button { border-radius: 999px; padding-inline: 1rem; }
 
 /* "i" next to anything the FAQ explains */
+/* 15px glyph in a 24x24 target (WCAG 2.2 2.5.8); the negative margin keeps the line height. */
 .info { display: inline-flex; vertical-align: -0.15em; color: var(--muted); text-decoration: none; border-radius: 50%;
-  padding: 2px; margin: -2px 0; }
+  padding: 4.5px; margin: -4.5px -2px; }
 .info:hover, .info:focus-visible { color: var(--accent); }
 .tag-with-info { display: inline-flex; align-items: center; gap: 0.3rem; }
 .match { scroll-margin-top: 5.5rem; }
 
 /* ---------- page heads, empty states, profile ---------- */
 .page-head { margin-bottom: 1.25rem; }
-.page-head h2 { margin: 0; }
+.page-head h1 { margin: 0; }
 .page-head p { margin: 0.4rem 0 0; max-width: 46rem; }
 .empty { background: var(--surface); border: 1px dashed #33415f; border-radius: var(--radius); padding: 2rem;
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; max-width: 40rem; }
-.empty h3 { margin: 0; }
+.empty h2 { margin: 0; }
 .empty p { margin: 0 0 0.4rem; color: var(--muted); }
 
 .profile { max-width: 72rem; }
-.profile form h3, .profile > h3 { margin: 1.4rem 0 0; }
-.profile > h3 { margin-top: 2.5rem; margin-bottom: 0.4rem; }
+.profile form h2, .profile > h2 { margin: 1.4rem 0 0; }
+.profile > h2 { margin-top: 2.5rem; margin-bottom: 0.4rem; }
 .profile details { margin: 0.25rem 0; }
 .profile details > summary { justify-content: flex-start; color: var(--chip-text); font-weight: 500; }
 .profile details[open] > summary { margin-bottom: 1rem; }
 .profile .essays { margin-bottom: 1rem; }
 .essays li { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
-.essays li > div { min-width: 0; }
+.essays li > div { min-width: 0; overflow-wrap: anywhere; } /* long file names and themes wrap at 320 px */
+.essays li > button { flex: none; }
 .field small { line-height: 1.45; }
+.field > label { font-size: 0.85rem; color: var(--muted); }
 .form-actions { position: sticky; bottom: 0; z-index: 5; margin-top: 0.5rem; padding: 0.85rem 0;
   background: rgba(15, 21, 34, 0.94); backdrop-filter: blur(8px); border-top: 1px solid var(--border); }
 
@@ -369,13 +389,18 @@ td.detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; 
 }
 
 /* ---------- matches below the AI-review cap ---------- */
-.fit.rules { background: transparent; border: 1px dashed #3a4867; color: var(--muted); }
+.fit.rules { background: transparent; border: 1px dashed var(--field-border); color: var(--muted); }
 .rules-note { color: var(--muted); background: var(--surface-3); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
 .rules-only { margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-.rules-only-head h3 { margin: 0; }
+.rules-only-head h2 { margin: 0; }
 .rules-only-head p { margin: 0.35rem 0 0; max-width: 46rem; }
 .show-more { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
 
 /* a school's general scholarship application (VT): one application for many awards */
 .general-note { display: flex; gap: 0.6rem; align-items: baseline; margin: 0.2rem 0 0.6rem; }
 .general-note .tag { flex: none; }
+
+/* Respect the system's "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

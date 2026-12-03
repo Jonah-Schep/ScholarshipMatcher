@@ -253,6 +253,13 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
   profile switcher; new profiles are created on the start page. Matches loads the whole run (`limit=500`) and filters
   client-side (strong fit / due in 30 days / 2 h or less); cards show chance, effort, essays and due date, with the
   rubric, evidence and checks behind "Why this match". Mockups: Claude Design canvas "ScholarMatch Redesign Concepts".
+- Web app accessibility (WCAG 2.1 AA audit, 2026-12-03; axe-core clean on every page, incl. 2.2 AA rules). Keep:
+  control outlines use `--field-border` (≥ 3:1 on every surface; `--border` is for cards/dividers only); one `<h1>` per
+  page, then `h2`/`h3` with no skipped level (`.kicker` gives the small uppercase look at any level); urgency in words
+  too (`lib.dueIn`), never colour alone; `Layout` sets `document.title` per route (`pageTitle`), moves focus to `<main>`
+  on page change and owns the polite live region (`useApp().announce`); error notices carry `role="alert"`; the FAQ
+  focuses the opened answer and its back button returns focus to the "i" icon (`Restore.faq`); "i" icons are 24×24;
+  no interactive element inside a `<summary>`; hints are tied with `aria-describedby`; checkbox groups use `<legend>`.
 - Offline essay themes (`workers.essay_themes` without a provider) now come from the redacted text, placeholders dropped; before
   2026-11-18 they could contain the student's name or county. Profiles saved offline before then may still carry such
   themes (none in the Windows catalog).

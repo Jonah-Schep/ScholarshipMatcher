@@ -29,7 +29,7 @@ export function StartPage() {
 
       <div className="welcome">
         <div className="panel">
-          <h3>Your profiles</h3>
+          <h2>Your profiles</h2>
           {profiles.length ? (
             <div className="profile-list">
               {profiles.map((p) => (
@@ -48,7 +48,7 @@ export function StartPage() {
         </div>
 
         <form onSubmit={createProfile} className="panel stack">
-          <h3 style={{ margin: 0 }}>New profile</h3>
+          <h2 style={{ margin: 0 }}>New profile</h2>
           <label className="field">
             <span>Profile name (letters, numbers, - or _)</span>
             <input

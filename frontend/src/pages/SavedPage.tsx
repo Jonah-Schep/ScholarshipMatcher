@@ -29,19 +29,19 @@ export function SavedPage() {
     }
   }
 
-  if (saved.error) return <div className="notice error">{saved.error}</div>;
+  if (saved.error) return <div className="notice error" role="alert">{saved.error}</div>;
   const items = saved.data ?? [];
   return (
     <section>
       <div className="page-head">
-        <h2>Saved scholarships</h2>
+        <h1>Saved scholarships</h1>
         {items.length > 0 && (
           <p className="muted small">Track where each application stands. Notes save when you leave the field.</p>
         )}
       </div>
       {!saved.loading && items.length === 0 && (
         <div className="empty">
-          <h3>Nothing saved yet</h3>
+          <h2>Nothing saved yet</h2>
           <p>Press the bookmark on a match to keep it here, with a status and your own notes.</p>
           <Link className="button primary" to={`/p/${pid}/matches`}>
             Go to matches
@@ -53,7 +53,7 @@ export function SavedPage() {
         return (
           <article key={it.key} className="card saved">
             <div>
-              <h3>{snap.url ? <a href={snap.url} target="_blank" rel="noreferrer">{snap.name ?? it.key}</a> : (snap.name ?? it.key)}</h3>
+              <h2>{snap.url ? <a href={snap.url} target="_blank" rel="noreferrer">{snap.name ?? it.key}</a> : (snap.name ?? it.key)}</h2>
               <p className="muted small">
                 {amountLabel(snap.amount_display)} · deadline {snap.deadline || "not listed"}
                 {it.ended && " · now closed"}

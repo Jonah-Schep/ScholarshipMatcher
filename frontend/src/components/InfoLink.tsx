@@ -18,9 +18,10 @@ export interface ReturnTo {
   scrollY: number;
   card?: string; // scholarship key of the card the icon was on
   view?: View;
+  faq?: FaqId; // the answer the icon opened, so focus can go back to that icon
 }
 
-export type Restore = Pick<ReturnTo, "scrollY" | "card" | "view">;
+export type Restore = Pick<ReturnTo, "scrollY" | "card" | "view" | "faq">;
 
 /** DOM id of a scholarship card, so the page can scroll back to it. */
 export const cardDomId = (key: string) => `card-${encodeURIComponent(key)}`;
@@ -63,7 +64,7 @@ export function InfoLink({
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab: let the browser handle it
         e.preventDefault();
         e.stopPropagation(); // inside a <summary>: don't toggle it on the way out
-        const from: ReturnTo = { path: location.pathname + location.search, label, scrollY: window.scrollY, card, view };
+        const from: ReturnTo = { path: location.pathname + location.search, label, scrollY: window.scrollY, card, view, faq };
         navigate(`/faq#${faq}`, { state: { from } });
       }}
     >
@@ -91,6 +92,14 @@ export function useRestore(ready: boolean): Restore | undefined {
       const el = restore.card ? document.getElementById(cardDomId(restore.card)) : null;
       if (el) el.scrollIntoView({ block: "start" });
       else window.scrollTo(0, restore.scrollY);
+      // Keyboard focus goes back to the icon that opened the FAQ (WCAG 2.4.3), without moving the page again.
+      if (restore.faq) {
+        const selector = `a.info[href="/faq#${restore.faq}"]`;
+        const icon =
+          (el ?? document.querySelector("main"))?.querySelector<HTMLElement>(selector) ??
+          document.querySelector<HTMLElement>(selector); // the header's mode icon
+        icon?.focus({ preventScroll: true });
+      }
     });
     navigate(location.pathname + location.search, { replace: true, state: null });
   }, [ready, restore, navigate, location.pathname, location.search]);

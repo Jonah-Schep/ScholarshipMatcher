@@ -46,6 +46,7 @@ export function AdvisorPage() {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup.
@@ -59,6 +60,7 @@ export function AdvisorPage() {
     setPending(q);
     setQuestion("");
     setError("");
+    input.current?.focus(); // a starter button disappears once asked: keep keyboard focus in the chat
     try {
       await unwrap(api.POST("/api/profiles/{pid}/chat/{key}", { params: { path: { pid, key } }, body: { question: q } }));
       await history.reload();
@@ -71,15 +73,15 @@ export function AdvisorPage() {
   }
 
   useRestore(options.data !== undefined);
-  if (options.error) return <div className="notice error">{options.error}</div>;
+  if (options.error) return <div className="notice error" role="alert">{options.error}</div>;
   if (options.data && options.data.size === 0 && !rawKey) // a link to one scholarship still opens its chat
     return (
       <section>
         <div className="page-head">
-          <h2>Ask the advisor</h2>
+          <h1>Ask the advisor</h1>
         </div>
         <div className="empty">
-          <h3>No scholarships to ask about yet</h3>
+          <h2>No scholarships to ask about yet</h2>
           <p>Find your matches first, then pick one to ask about.</p>
           <Link className="button primary" to={`/p/${pid}/matches`}>
             Go to matches
@@ -91,7 +93,7 @@ export function AdvisorPage() {
   return (
     <section className="advisor">
       <div className="page-head">
-        <h2>Ask the advisor</h2>
+        <h1>Ask the advisor</h1>
       </div>
       {!health.llm_available && (
         <div className="notice info">
@@ -117,7 +119,7 @@ export function AdvisorPage() {
         listing, and it won't write your essays for you. <InfoLink faq="advisor" about="what the advisor can answer" />
       </p>
 
-      <div className="chat">
+      <div className="chat" role="log" aria-label="Conversation" aria-busy={!!pending}>
         {history.data?.length === 0 && !pending && (
           <div className="chat-empty">
             Not sure where to start? Try one of these:
@@ -145,7 +147,7 @@ export function AdvisorPage() {
         )}
         <div ref={end} />
       </div>
-      {error && <div className="notice error">{error}</div>}
+      {error && <div className="notice error" role="alert">{error}</div>}
       <form onSubmit={ask} className="row chat-input">
         <input
           value={question}
@@ -153,7 +155,8 @@ export function AdvisorPage() {
           maxLength={2000}
           placeholder="e.g. What should I do first? Which essay could I reuse?"
           aria-label="Your question"
-          disabled={!!pending}
+          ref={input}
+          readOnly={!!pending} // not disabled: that would drop keyboard focus while the answer loads
         />
         <button type="submit" className="primary" disabled={!!pending || !question.trim()}>
           Ask

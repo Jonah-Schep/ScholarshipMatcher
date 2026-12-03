@@ -1,5 +1,7 @@
-import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { api, type Health, type Meta, unwrap } from "./api/client";
+import { InfoLink } from "./components/InfoLink";
 import { useLoad } from "./lib";
 
 export interface AppContext {
@@ -8,6 +10,8 @@ export interface AppContext {
   profiles: string[];
   refreshProfiles: () => Promise<void>;
   refreshHealth: () => Promise<void>;
+  /** Read a short message to screen-reader users (polite live region): "Saved X", "5 scholarships shown". */
+  announce: (message: string) => void;
 }
 
 export const useApp = () => useOutletContext<AppContext>();
@@ -21,6 +25,35 @@ const PAGES = [
   ["data", "Data & audit"],
 ] as const;
 
+/** The browser tab's title for a path: "Matches · priya · ScholarMatch" (WCAG 2.4.2). */
+export function pageTitle(pathname: string): string {
+  const [, p, pid, page] = pathname.split("/");
+  if (p === "faq") return "FAQ · ScholarMatch";
+  if (p === "p" && pid) {
+    const label = PAGES.find(([path]) => path === page)?.[1] ?? "Matches";
+    return `${label} · ${decodeURIComponent(pid)} · ScholarMatch`;
+  }
+  return "ScholarMatch · Scholarships you can actually win";
+}
+
+/** Per-page title, and on every page change (not the first load) focus moves to <main> so keyboard and screen-reader
+ * users start at the new content, not on the nav link they pressed. Pages that know better (the FAQ opening an
+ * answer, a page restoring a card) move focus again afterwards. */
+function usePageChange(main: React.RefObject<HTMLElement | null>, announce: (m: string) => void) {
+  const { pathname } = useLocation();
+  const first = useRef(true);
+  useEffect(() => {
+    const title = pageTitle(pathname);
+    document.title = title;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    main.current?.focus({ preventScroll: true });
+    announce(title.replace(/ · ScholarMatch.*$/, ""));
+  }, [pathname, main, announce]);
+}
+
 export function Layout() {
   const { pid } = useParams();
   const navigate = useNavigate();
@@ -31,9 +64,20 @@ export function Layout() {
   const ready = meta.data && health.data && profiles.data;
   const failed = meta.error ?? health.error ?? profiles.error;
   const known = profiles.data ?? [];
+  const [message, setMessage] = useState("");
+  const announce = useCallback((m: string) => {
+    // Clear first so the same words twice ("Saved X", then again later) are read again.
+    setMessage("");
+    window.setTimeout(() => setMessage(m), 50);
+  }, []);
+  const main = useRef<HTMLElement>(null);
+  usePageChange(main, announce);
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
+        Skip to content
+      </a>
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
@@ -65,6 +109,7 @@ export function Layout() {
               >
                 <span className="dot" />
                 {health.data.llm_available ? "AI review on" : "Rule-based mode"}
+                <InfoLink faq="modes" about="AI review and rule-based mode" />
               </span>
             )}
             <label>
@@ -91,9 +136,9 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="content">
+      <main className="content" id="main" ref={main} tabIndex={-1}>
         {failed ? (
-          <div className="notice error">
+          <div className="notice error" role="alert">
             <strong>Can't reach the ScholarMatch API.</strong> Start it with <code>python -m scholarmatch.api</code>{" "}
             from the project folder, then reload. ({failed})
           </div>
@@ -110,11 +155,16 @@ export function Layout() {
                 profiles: known,
                 refreshProfiles: profiles.reload,
                 refreshHealth: health.reload,
+                announce,
               } satisfies AppContext
             }
           />
         )}
       </main>
+
+      <div className="sr-only" role="status" aria-live="polite">
+        {message}
+      </div>
 
       {health.data && (
         <footer className="footer">

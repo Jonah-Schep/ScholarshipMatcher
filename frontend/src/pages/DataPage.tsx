@@ -8,9 +8,9 @@ type Counts = Record<string, number>;
 function CountTable({ title, counts, faq, about }: { title: string; counts: Counts; faq?: FaqId; about?: string }) {
   return (
     <div>
-      <h4>
+      <h2 className="kicker">
         {title} {faq && <InfoLink faq={faq} about={about ?? title} />}
-      </h4>
+      </h2>
       <table>
         <tbody>
           {Object.entries(counts)
@@ -45,8 +45,8 @@ export function DataPage() {
   useRestore(stats.data !== undefined && audit.data !== undefined);
   return (
     <section>
-      <h2>Data &amp; audit</h2>
-      {stats.error && <div className="notice error">{stats.error}</div>}
+      <h1>Data &amp; audit</h1>
+      {stats.error && <div className="notice error" role="alert">{stats.error}</div>}
       {s && (
         <>
           <div className="grid3">
@@ -58,15 +58,15 @@ export function DataPage() {
         </>
       )}
 
-      {audit.error && <div className="notice error">{audit.error}</div>}
+      {audit.error && <div className="notice error" role="alert">{audit.error}</div>}
       {audit.data && (
         <>
-          <h3>Latest run {audit.data.run.run_id}</h3>
+          <h2>Latest run {audit.data.run.run_id}</h2>
           <details>
             <summary>Run statistics</summary>
             <pre>{JSON.stringify(audit.data.run.stats, null, 2)}</pre>
           </details>
-          <h4>Supervisor log — every accept / reject decision</h4>
+          <h3 className="kicker">Supervisor log — every accept / reject decision</h3>
           <div className="scroll">
             <table>
               <thead>

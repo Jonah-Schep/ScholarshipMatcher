@@ -4,7 +4,7 @@ import { api, ApiError, type Job, type MatchResult, type RunView, unwrap } from 
 import { type FaqId, InfoLink, type Restore, useRestore } from "../components/InfoLink";
 import { ResultCard } from "../components/ResultCard";
 import { useApp } from "../Layout";
-import { daysUntil, errorText, shortDate, useLoad } from "../lib";
+import { daysUntil, dueIn, errorText, shortDate, useLoad } from "../lib";
 
 const jobKey = (pid: string) => `scholarmatch.job.${pid}`;
 
@@ -135,7 +135,7 @@ const FILTERS: [Filter, string][] = [
 
 export function MatchesPage() {
   const { pid = "" } = useParams();
-  const { meta, profiles } = useApp();
+  const { meta, profiles, announce } = useApp();
   // Back from the FAQ: start with the filters, sort and page length the student left with.
   const location = useLocation();
   const [back] = useState(() => (location.state as { restore?: Restore } | null)?.restore?.view);
@@ -150,6 +150,8 @@ export function MatchesPage() {
     else setLimit(PAGE);
   }, [filter, sort, hideUnverified]);
   const known = profiles.includes(pid);
+  // Set once the student changes the view; from then on the result count below is a live region that is read out.
+  const [viewChanged, setViewChanged] = useState(false);
 
   const run = useLoad(async (): Promise<RunView | null> => {
     try {
@@ -187,11 +189,16 @@ export function MatchesPage() {
       </section>
     );
 
-  async function toggleSave(key: string) {
+  async function toggleSave(key: string, name: string) {
     const params = { params: { path: { pid, key } } };
     try {
-      if (savedKeys.has(key)) await unwrap(api.DELETE("/api/profiles/{pid}/saved/{key}", params));
-      else await unwrap(api.PUT("/api/profiles/{pid}/saved/{key}", { ...params, body: { status: "interested", note: "" } }));
+      if (savedKeys.has(key)) {
+        await unwrap(api.DELETE("/api/profiles/{pid}/saved/{key}", params));
+        announce(`Removed ${name} from saved`);
+      } else {
+        await unwrap(api.PUT("/api/profiles/{pid}/saved/{key}", { ...params, body: { status: "interested", note: "" } }));
+        announce(`Saved ${name}`);
+      }
       await saved.reload();
     } catch (e) {
       window.alert(errorText(e));
@@ -224,7 +231,7 @@ export function MatchesPage() {
       asOf={asOf}
       reviewCap={reviewedCount}
       saved={savedKeys.has(r.scholarship_key)}
-      onToggleSave={() => toggleSave(r.scholarship_key)}
+      onToggleSave={() => toggleSave(r.scholarship_key, r.name)}
       view={view}
       startOpen={restore?.card === r.scholarship_key}
     />
@@ -284,9 +291,9 @@ export function MatchesPage() {
         )}
       </div>
 
-      {job?.state === "error" && <div className="notice error">The run failed: {job.error}</div>}
-      {error && <div className="notice error">{error}</div>}
-      {run.error && <div className="notice error">{run.error}</div>}
+      {job?.state === "error" && <div className="notice error" role="alert">The run failed: {job.error}</div>}
+      {error && <div className="notice error" role="alert">{error}</div>}
+      {run.error && <div className="notice error" role="alert">{run.error}</div>}
 
       {v === null && !running && (
         <div className="notice info">Rules check every listing first; only real candidates go to the AI reviewers.</div>
@@ -314,7 +321,10 @@ export function MatchesPage() {
                       key={f}
                       className={`chip-btn ${count(f) === 0 ? "zero" : ""}`}
                       aria-pressed={filter === f}
-                      onClick={() => setFilter(f)}
+                      onClick={() => {
+                        setViewChanged(true);
+                        setFilter(f);
+                      }}
                     >
                       {label} <span className="count">{count(f)}</span>
                     </button>
@@ -322,19 +332,33 @@ export function MatchesPage() {
                   <button
                     className="chip-btn"
                     aria-pressed={hideUnverified}
-                    onClick={() => setHideUnverified(!hideUnverified)}
+                    onClick={() => {
+                      setViewChanged(true);
+                      setHideUnverified(!hideUnverified);
+                    }}
                   >
                     Hide “verify”
                   </button>
                   <label className="sort">
                     Sort
-                    <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <select
+                      value={sort}
+                      onChange={(e) => {
+                        setViewChanged(true);
+                        setSort(e.target.value);
+                      }}
+                    >
                       {meta.sorts.map((s) => (
                         <option key={s}>{s}</option>
                       ))}
                     </select>
                   </label>
                 </div>
+                <p className="sr-only" role="status">
+                  {viewChanged && !run.loading
+                    ? `${shown.length} scholarship${shown.length === 1 ? "" : "s"} shown${sort ? `, sorted by ${sort.toLowerCase()}` : ""}`
+                    : ""}
+                </p>
                 {shown.length === 0 ? (
                   <div className="empty" style={{ marginTop: "1.1rem" }}>
                     <p>No matches in this view.</p>
@@ -353,7 +377,7 @@ export function MatchesPage() {
                     {ruleCards.length > 0 && (
                       <section aria-labelledby="rules-only-head" className="rules-only">
                         <div className="rules-only-head">
-                          <h3 id="rules-only-head">Checked by rules only {info("rules-only", "rules-only matches")}</h3>
+                          <h2 id="rules-only-head">Checked by rules only {info("rules-only", "rules-only matches")}</h2>
                           <p className="muted small">
                             These pass every rule check but ranked below the top {reviewedCount} that the AI reviewers
                             read, so their fit and chance come from the rules alone. Open the listing to judge the fit
@@ -379,11 +403,11 @@ export function MatchesPage() {
             )}
 
             <details className="panel" style={{ marginTop: "1.5rem" }}>
-              <summary>
-                <span>
-                  Why not the others? ({excluded} excluded) {info("missing", "why scholarships are left out")}
-                </span>
-              </summary>
+              <summary>Why not the others? ({excluded} excluded)</summary>
+              <p className="muted small">
+                Every scholarship the rules left out, by reason. Nothing is hidden silently.{" "}
+                {info("missing", "why scholarships are left out")}
+              </p>
               <table>
                 <tbody>
                   {Object.entries(v.exclusion_counts).map(([reason, n]) => (
@@ -396,7 +420,7 @@ export function MatchesPage() {
               </table>
               {v.exclusions.length > 0 && (
                 <>
-                  <h4>Removed individually</h4>
+                  <h2 className="kicker">Removed individually</h2>
                   <div className="scroll">
                     <table>
                       <thead>
@@ -421,18 +445,24 @@ export function MatchesPage() {
           <aside className="matches-side">
             {upcoming.length > 0 && (
               <section className="panel" aria-label="Due soon">
-                <h3 style={{ margin: 0 }}>Due soon</h3>
+                <h2 style={{ margin: 0 }}>Due soon</h2>
                 <ol className="plain due-list">
                   {upcoming.map((r) => {
                     const d = new Date(`${r.deadline!.slice(0, 10)}T00:00:00`);
                     const n = days(r);
                     return (
                       <li key={r.scholarship_key}>
-                        <span className={`due-date ${n !== null && n <= 14 ? "urgent" : ""}`}>
+                        <span className={`due-date ${n !== null && n <= 14 ? "urgent" : ""}`} aria-hidden="true">
                           <small>{d.toLocaleDateString("en-US", { month: "short" }).toUpperCase()}</small>
                           <b>{d.getDate()}</b>
                         </span>
-                        <span>{r.name}</span>
+                        <span>
+                          <span className="due-name">{r.name}</span>
+                          <span className="sr-only">, due {shortDate(r.deadline)}</span>
+                          {n !== null && (
+                            <span className={`due-in ${n <= 14 ? "urgent" : ""}`}>Due {dueIn(n)}</span>
+                          )}
+                        </span>
                       </li>
                     );
                   })}
@@ -440,7 +470,7 @@ export function MatchesPage() {
               </section>
             )}
             <section className="panel stack" aria-label="Advisor">
-              <h3 style={{ margin: 0 }}>Ask the advisor</h3>
+              <h2 style={{ margin: 0 }}>Ask the advisor</h2>
               <p className="muted small" style={{ margin: 0 }}>
                 Questions about any match, answered from the listing.
               </p>

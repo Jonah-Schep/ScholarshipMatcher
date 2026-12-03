@@ -167,12 +167,12 @@ export function ProfilePage() {
 
   useRestore(loaded.data !== undefined);
   if (loaded.loading && loaded.data === undefined) return <p className="muted">Loading…</p>;
-  if (loaded.error) return <div className="notice error">{loaded.error}</div>;
+  if (loaded.error) return <div className="notice error" role="alert">{loaded.error}</div>;
 
   return (
     <section className="profile">
       <div className="page-head">
-        <h2>Your profile {exists ? "" : <span className="muted small">(new: “{pid}”)</span>}</h2>
+        <h1>Your profile {exists ? "" : <span className="muted small">(new: “{pid}”)</span>}</h1>
         <p className="muted small">
           Stored only on this computer. Name, exact location and demographics are used by local rule checks and are
           never sent to an AI model. <InfoLink faq="privacy" about="what happens to your information" />
@@ -258,7 +258,7 @@ export function ProfilePage() {
             </select>
           </label>
           <fieldset className="field">
-            <span>Colleges I'm applying to / admitted to</span>
+            <legend>Colleges I'm applying to / admitted to</legend>
             <div className="checks">
               {Object.entries(meta.schools).map(([k, v]) => (
                 <label key={k} className="check">
@@ -284,7 +284,7 @@ export function ProfilePage() {
           <input value={form.majors} onChange={setText("majors")} />
         </label>
 
-        <h3>Money</h3>
+        <h2>Money</h2>
         <div className="grid4">
           <TriSelect label="Pell Grant eligible?" value={p.pell_eligible} onChange={(v) => set({ pell_eligible: v })} />
           <TriSelect label="Financial need (per FAFSA)?" value={p.financial_need} onChange={(v) => set({ financial_need: v })} />
@@ -304,7 +304,7 @@ export function ProfilePage() {
           </label>
         </div>
 
-        <h3>About you (helps the fit review)</h3>
+        <h2>About you (helps the fit review)</h2>
         <div className="grid2">
           <label className="field">
             <span>Clubs, sports, jobs, volunteering — one per line</span>
@@ -335,7 +335,7 @@ export function ProfilePage() {
                 </select>
               </label>
               <fieldset className="field">
-                <span>Race / ethnicity</span>
+                <legend>Race / ethnicity</legend>
                 <div className="checks">
                   {ETHNICITIES.map((x) => (
                     <label key={x} className="check">
@@ -376,15 +376,21 @@ export function ProfilePage() {
                 onChange={(e) => set({ age: e.target.value === "" ? null : Number(e.target.value) })}
               />
             </label>
-            <label className="field">
-              <span>Affiliations — one per line</span>
-              <small className="muted">
+            <div className="field">
+              <label htmlFor="affiliations">Affiliations — one per line</label>
+              <small className="muted" id="affiliations-hint">
                 Some awards are only for a specific group: children of a company's employees, members of a club, transfer
                 students. List any that fit you (for example “parent works at Smithfield Foods”). Until you add these or
                 tick the box, such awards stay in your list with a Verify note and a lower estimated chance.
               </small>
-              <textarea rows={3} value={form.affiliations} onChange={setText("affiliations")} />
-            </label>
+              <textarea
+                id="affiliations"
+                aria-describedby="affiliations-hint"
+                rows={3}
+                value={form.affiliations}
+                onChange={setText("affiliations")}
+              />
+            </div>
             <label className="check">
               <input
                 type="checkbox"
@@ -396,7 +402,7 @@ export function ProfilePage() {
           </div>
         </details>
 
-        {error && <div className="notice error">{error}</div>}
+        {error && <div className="notice error" role="alert">{error}</div>}
         <div className="row form-actions">
           <button type="submit" className="primary" disabled={!!busy}>
             Save profile
@@ -405,7 +411,7 @@ export function ProfilePage() {
         </div>
       </form>
 
-      <h3>Past essays <InfoLink faq="privacy" about="how your essays are used" /></h3>
+      <h2>Past essays <InfoLink faq="privacy" about="how your essays are used" /></h2>
       <p className="muted small">
         Upload essays you've already written (.txt or .pdf). The text is stored on this computer. It is sent to the AI
         once, with your name, county, city and high school removed, to pull out a short list of themes; after that only
