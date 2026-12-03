@@ -44,6 +44,8 @@ agent roles or pipeline change.
   `python scripts/export_openapi.py`, then `npm run gen:api` (regenerates `src/api/schema.d.ts`), then `npm run typecheck`.
   TypeScript stays on 5.x: `openapi-typescript` needs the JS compiler API that TypeScript 7 dropped.
 - Sample catalog, offline: `python scripts/load_sample.py`
+- Made-up test students (5 per college, some with essays): start the app, then `python scripts/seed_test_profiles.py`
+  (`--replace` recreates them; essay themes use the configured AI provider).
 - Scrape: `python -m scholarmatch.scrapers.runner --sources vt,ecu,sc_che,gsites,manual` (needs `SCRAPER_CONTACT_EMAIL`)
   - Sources: `vt`, `usc`, `ecu` (`scrapers/academicworks.py`), `sc_che` (`scrapers/state_aid.py`), `gsites`,
     `manual`. USC is large: use
