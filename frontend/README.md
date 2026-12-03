@@ -19,6 +19,26 @@ npm run dev
 Open http://localhost:5173. The dev server proxies `/api` to the API on `127.0.0.1:8000`, so there is no CORS setup and
 no API address in the code. If you change `SM_API_PORT`, change the target in `vite.config.ts` too.
 
+## Demo mode (for presentations)
+
+```bash
+npm run demo
+```
+
+Open http://localhost:5174. No API or AI provider is needed: the app's `/api` calls are answered in the browser from a
+real run recorded earlier (`src/demo/recording.json`), so the whole flow (create a profile, add an essay, find
+scholarships, open a match, ask the advisor) works offline and the match run takes as long as you pick (30 s to the
+real length). A bar at the bottom says what to do next and has buttons that fill in the sample student and attach the
+sample essay; "Behind the scenes" shows the rule stages and the four agents working on each scholarship, timed to the
+recorded run. Pause, skip and reset are in the bar. `npm run build:demo` builds it to `dist-demo/` and
+`npm run preview:demo` serves that build. The normal build does not include any of it.
+
+Record a new run (it uses the AI provider in `.env`, works on a copy of the catalog, and takes several minutes):
+
+```bash
+python scripts/record_demo.py --cap 8
+```
+
 ## Scripts
 
 | Command | What it does |
@@ -26,6 +46,8 @@ no API address in the code. If you change `SM_API_PORT`, change the target in `v
 | `npm run dev` | Dev server with hot reload (port 5173) |
 | `npm run typecheck` | Type-check only |
 | `npm run build` | Type-check, then build to `dist/` |
+| `npm run demo` | Demo mode: a recorded run replayed in the browser, no API (port 5174) |
+| `npm run build:demo` | Build demo mode to `dist-demo/` |
 | `npm run gen:api` | Regenerate `src/api/schema.d.ts` from `openapi.json` |
 
 ## When the API changes

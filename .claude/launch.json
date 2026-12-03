@@ -4,44 +4,92 @@
     {
       "name": "scholarmatch-app",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "scholarmatch.serve", "--no-browser"],
+      "runtimeArgs": [
+        "-m",
+        "scholarmatch.serve",
+        "--no-browser"
+      ],
       "port": 8000
     },
     {
       "name": "scholarmatch-app-mac",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "scholarmatch.serve", "--no-browser"],
+      "runtimeArgs": [
+        "-m",
+        "scholarmatch.serve",
+        "--no-browser"
+      ],
       "port": 8000
     },
     {
       "name": "scholarmatch",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "streamlit", "run", "app.py", "--server.port", "8517", "--server.headless", "true"],
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "app.py",
+        "--server.port",
+        "8517",
+        "--server.headless",
+        "true"
+      ],
       "port": 8517
     },
     {
       "name": "scholarmatch-mac",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "streamlit", "run", "app.py", "--server.port", "8517", "--server.headless", "true"],
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "app.py",
+        "--server.port",
+        "8517",
+        "--server.headless",
+        "true"
+      ],
       "port": 8517
     },
     {
       "name": "scholarmatch-api",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "scholarmatch.api"],
+      "runtimeArgs": [
+        "-m",
+        "scholarmatch.api"
+      ],
       "port": 8000
     },
     {
       "name": "scholarmatch-api-mac",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "scholarmatch.api"],
+      "runtimeArgs": [
+        "-m",
+        "scholarmatch.api"
+      ],
       "port": 8000
     },
     {
       "name": "scholarmatch-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "scholarmatch-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "demo"
+      ],
+      "port": 5174
     }
   ]
 }

@@ -8,6 +8,12 @@
         "value": "inter",
         "createdAt": "2026-12-02T00:47:04.854Z",
         "reason": "project decision: CLAUDE.md records the 'Commons · Ink' theme with Fraunces + Inter self-hosted (2026-11-18); polish preserves the incumbent world"
+      },
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-03T19:00:38.289Z",
+        "reason": "Project design decision predating this session: CLAUDE.md documents Fraunces + Inter, self-hosted, as the web app's typefaces; finding was on a generated build file (dist-demo)"
       }
     ]
   }
