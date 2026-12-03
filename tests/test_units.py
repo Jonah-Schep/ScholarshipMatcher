@@ -653,6 +653,37 @@ def test_units_and_field_wording():
     assert d.majors_from_unit is True and "physics" in d.majors
 
 
+def test_department_inside_a_college_limits_to_the_department():
+    """rules-8: a department award is not open to the whole college around it (ECU, seeded test profiles)."""
+    pt = _p(state="SC", level="graduate", current_school="ecu", majors=["Physical Therapy"])
+    csd = sch("csd", "Debby Bengala", "This scholarship is available to students enrolled in the College of Health and "
+              "Human Sciences with a major in the Department of Communication Sciences and Disorders.", **_ECU)
+    assert _ex(csd.description).majors == ["communication sciences and disorders"]
+    assert _checks(csd, pt)["Field of study"].result == "fail"
+    own = sch("pt", "Dept PT", "This scholarship is available to students enrolled in a program in the Department of "
+              "Physical Therapy (PT/ PTHE) within the College of Health and Human Sciences.", **_ECU)
+    assert _checks(own, pt)["Field of study"].result == "pass"
+    # a department the field list cannot read: the college's fields, but never a certain pass
+    cls = sch("cls", "Dept CLS", "This scholarship is available to students enrolled in a program in the Department "
+              "of Clinical Laboratory Science (CL/ CLSC / CLS ) within the College of Health and Human Sciences.", **_ECU)
+    assert _ex(cls.description).majors_from_unit is True
+    assert _checks(cls, pt)["Field of study"].result == "unknown"
+    bio = _p(state="VA", level="undergrad", class_year="senior", current_school="ecu", majors=["Biology"])
+    for text in ("This Thomas Harriot College of Arts and Sciences scholarship is awarded to undergraduate students in "
+                 "the Department of Physics.",
+                 "This fund provides scholarships to students in the Thomas Harriot College of Arts and Sciences with "
+                 "majors in the Department of Psychology."):
+        assert _checks(sch("x", "Dept", text, **_ECU), bio)["Field of study"].result == "fail", text
+    music = _p(state="NC", level="undergrad", class_year="sophomore", current_school="ecu",
+               majors=["Music Education"])
+    theatre = sch("th", "Theatre", "This College of Fine Arts and Communication, School of Theatre and Dance "
+                  "scholarship is open to both graduate and undergraduate students who are enrolled full-time.", **_ECU)
+    assert _checks(theatre, music)["Field of study"].result == "fail"
+    # units joined by "or" are alternatives: both count
+    either = _ex("For students in the College of Engineering or the Department of Physics.")
+    assert {"engineering", "physics"} <= set(either.majors)
+
+
 def test_unit_check_is_never_a_certain_pass():
     nurse = _p(state="NC", level="undergrad", current_school="ecu", majors=["Nursing"])
     hhs = sch("h", "Pecheles", "For students in the College of Health and Human Sciences.", **_ECU)

@@ -79,8 +79,9 @@ FIELDS = {
     "philosophy": ("humanities", r"philosophy|religio", None),
     "communication": ("communication", r"communications?(?! (?:sciences and disorders|disorders))|journalism|"
                                        r"public relations|media", None),
-    "arts": ("arts", r"\bart\b|(?<!liberal )\barts\b|theatre|theater|dance|studio art|graphic design|cinema|film", None),
+    "arts": ("arts", r"\bart\b|(?<!liberal )\barts\b|studio art|graphic design|cinema|film", None),
     "music": ("arts", r"music", "arts"),
+    "theatre": ("arts", r"theatre|theater|\bdrama\b|\bdance\b", "arts"),
     "law": ("law", r"\blaw\b|pre-?law|legal", None),
 }
 _MAJOR_TRIGGER = re.compile(
@@ -566,26 +567,62 @@ def _fields_before_students(text: str) -> set[str]:
     return out
 
 
-def _sentence_majors(sent: str) -> tuple[set[str], set[str], bool]:
-    """(fields named as the major, fields from a unit name, unit sentence has "major" wording)."""
+_UNIT_RANK = {"department": 0, "dept": 0, "division": 0, "school": 1, "college": 2}
+_UNIT_ALTERNATIVE = re.compile(r"\b(?:or|and)\b|;", re.I)
+
+
+def _unit_rank(m: re.Match) -> int:
+    return _UNIT_RANK.get(m.group(1).split()[0].lower().rstrip("."), 2)
+
+
+def unit_chain_fields(text: str) -> tuple[set[str], bool]:
+    """Fields the College/School/Department names in a text stand for, and whether a narrower unit could not be
+    mapped. Units written one inside the other ("College of Health and Human Sciences with a major in the Department
+    of Communication Sciences and Disorders", "College of Fine Arts and Communication, School of Theatre and Dance")
+    form a chain, and only the narrowest unit in it counts: a department award is not open to the whole college.
+    Units joined by "or" / "and" are alternatives and each counts. When the narrowest unit maps to no field
+    ("Department of Clinical Laboratory Science"), the next broader unit's fields are used and `unmapped` is True,
+    so a match can only be an unknown (rules-8)."""
+    units = list(_UNIT_RX.finditer(text or ""))
+    chains: list[list[re.Match]] = []
+    for u in units:
+        if chains and not _UNIT_ALTERNATIVE.search(text[chains[-1][-1].end():u.start()]):
+            chains[-1].append(u)
+        else:
+            chains.append([u])
+    fields: set[str] = set()
+    unmapped = False
+    for chain in chains:
+        for rank in sorted({_unit_rank(u) for u in chain}):
+            got = set().union(*(unit_fields(u.group(2)) for u in chain if _unit_rank(u) == rank))
+            if got:
+                fields |= got
+                break
+            unmapped = True
+    return fields, unmapped
+
+
+def _sentence_majors(sent: str) -> tuple[set[str], set[str], bool, bool]:
+    """(fields named as the major, fields from a unit name, unit sentence has "major" wording, narrowest unit not
+    mapped)."""
     units = list(_UNIT_RX.finditer(sent))
     rest = sent
     for u in reversed(units):
         rest = rest[:u.start()] + " " + rest[u.end():]
     named = field_keys(rest) if _MAJOR_TRIGGER.search(rest) else set()
     named |= _fields_before_students(rest)
-    from_unit = set().union(*(unit_fields(u.group(2)) for u in units)) if units else set()
+    from_unit, unmapped = unit_chain_fields(sent) if units else (set(), False)
     if units and not named and not from_unit and _MAJOR_TRIGGER.search(sent):
         named = field_keys(sent)          # a lower-case unit name the unit pattern does not read
-    return named, from_unit, bool(_MAJOR_WORDS.search(sent))
+    return named, from_unit, bool(_MAJOR_WORDS.search(sent)), unmapped
 
 
 def majors_only_from_unit(sentence: str) -> bool:
     """True when a sentence limits the field only through a College/School/Department name, with no major named and
     no "major" wording ("students in the College of Health and Human Sciences"). Used to set `majors_from_unit` on
     majors the Extractor agent found (the same test `extract` applies to its own unit sentences)."""
-    named, from_unit, major_words = _sentence_majors(sentence or "")
-    return bool(_UNIT_RX.search(sentence or "")) and not named and not major_words and bool(from_unit)
+    named, from_unit, major_words, unmapped = _sentence_majors(sentence or "")
+    return bool(_UNIT_RX.search(sentence or "")) and not named and (unmapped or not major_words) and bool(from_unit)
 
 
 def graduate_program(hard: list[str], school: Optional[str]) -> str:
@@ -751,29 +788,28 @@ def extract(s: Scholarship) -> Criteria:
     # --- majors (only in restrictive sentences). A field named as the major wins; a College/School/Department name
     # next to it is context ("College of Engineering" + "majoring in Computer Engineering"). When the unit is the only
     # source, `majors_from_unit` tells the hard filter not to treat a match as certain.
-    named_f, unit_f, unit_ev, named_ev, unit_major_words = set(), set(), "", "", False
+    named_f, unit_f, unit_ev, named_ev, unit_certain = set(), set(), "", "", False
     for sent in hard:
         if _ENHANCEMENT.search(sent):
             continue                          # extra money for some majors, not a major limit (SC CHE, WP6)
-        named, from_unit, major_words = _sentence_majors(sent)
+        named, from_unit, major_words, unmapped = _sentence_majors(sent)
         if named:
             named_f |= named
             named_ev = named_ev or sent
         elif from_unit:
             unit_f |= from_unit
             unit_ev = unit_ev or sent
-            unit_major_words = unit_major_words or major_words
+            unit_certain = unit_certain or (major_words and not unmapped)
     order = list(FIELDS).index
     if named_f:
         c.majors, ev["majors"] = sorted(_most_specific(named_f), key=order), named_ev
     elif unit_f:
         c.majors, ev["majors"] = sorted(unit_f, key=order), unit_ev     # a unit's list is kept whole
-        if not unit_major_words:
+        if not unit_certain:
             c.majors_from_unit, ev["majors_from_unit"] = True, unit_ev
     elif s.college_or_department:
         dept = s.college_or_department
-        found = [m.group(2) for m in _UNIT_RX.finditer(dept)]
-        fields = set().union(*(unit_fields(u) for u in found)) if found else field_keys(dept)
+        fields = unit_chain_fields(dept)[0] if _UNIT_RX.search(dept) else field_keys(dept)
         if fields:
             c.majors, ev["majors"] = sorted(fields, key=order), dept
             c.majors_from_unit, ev["majors_from_unit"] = True, dept
