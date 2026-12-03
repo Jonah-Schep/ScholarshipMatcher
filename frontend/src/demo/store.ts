@@ -2,6 +2,7 @@
 // Kept in sessionStorage so a page reload in the middle of a talk carries on; "Reset demo" clears it.
 // Run time is computed from the wall clock, not from timers, so the replay survives reloads and can be paused.
 import type { Job, ProfileIn, Schemas } from "../api/client";
+import { DEMO_FLAG } from "./flag";
 import { REC } from "./recording";
 
 export interface StoredProfile {
@@ -63,13 +64,30 @@ export function subscribe(l: () => void) {
   return () => void listeners.delete(l);
 }
 
-export function reset() {
+/** Forget the demo's profiles, saved items, chats and run (and the app's remembered job ids). */
+function clearDemo() {
   try {
-    sessionStorage.clear();
+    for (const k of Object.keys(sessionStorage)) if (k === KEY || k.startsWith("scholarmatch.job.")) sessionStorage.removeItem(k);
   } catch {
     /* ignore */
   }
   state = fresh();
+}
+
+/** Start the demo over. */
+export function reset() {
+  clearDemo();
+  window.location.assign("/");
+}
+
+/** Leave demo mode: this tab goes back to the real app and its real profiles. */
+export function exitDemo() {
+  clearDemo();
+  try {
+    sessionStorage.removeItem(DEMO_FLAG);
+  } catch {
+    /* ignore */
+  }
   window.location.assign("/");
 }
 

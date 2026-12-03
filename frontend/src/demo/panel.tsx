@@ -5,7 +5,7 @@
 import { StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { type AgentCall, nameFor, REC, reviewedOrder } from "./recording";
-import { elapsed, finishNow, getState, jobNow, recordedTime, reset, setPaused, subscribe, update } from "./store";
+import { elapsed, exitDemo, finishNow, getState, jobNow, recordedTime, reset, setPaused, subscribe, update } from "./store";
 import "./demo.css";
 
 const ROLES = [
@@ -233,6 +233,11 @@ function Bar() {
         >
           Reset
         </button>
+        {import.meta.env.MODE !== "demo" && (
+          <button className="demo-btn" onClick={exitDemo}>
+            Exit demo
+          </button>
+        )}
       </div>
     </div>
   );

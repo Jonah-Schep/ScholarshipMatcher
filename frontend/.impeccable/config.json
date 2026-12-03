@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-03T19:35:11.030Z",
+        "reason": "Project design decision predating this session: CLAUDE.md documents Fraunces + Inter, self-hosted via @fontsource-variable, as the web app's typefaces; styles.css L10 was not changed in this session"
+      }
+    ]
+  }
+}

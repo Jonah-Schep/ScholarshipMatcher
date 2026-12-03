@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) =>
     : {
         plugins: [react()],
         server: { port: 5173, strictPort: true, proxy: { "/api": { target: api, changeOrigin: false } } },
+        // The demo's recorded run (~1.1 MB chunk) loads only when someone opens /demo.
+        build: { chunkSizeWarningLimit: 1500 },
         preview: { port: 5173, proxy: { "/api": { target: api } } },
       },
 );

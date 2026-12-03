@@ -21,17 +21,21 @@ no API address in the code. If you change `SM_API_PORT`, change the target in `v
 
 ## Demo mode (for presentations)
 
+In the running app, open `/demo` (there is a link on the start page), for example http://127.0.0.1:8000/demo with
+`python -m scholarmatch.serve`. That browser tab switches to the demo until you press "Exit demo"; other tabs and your
+own profiles are untouched. To run it with no API at all:
+
 ```bash
 npm run demo
 ```
 
-Open http://localhost:5174. No API or AI provider is needed: the app's `/api` calls are answered in the browser from a
+and open http://localhost:5174. No API or AI provider is needed: the app's `/api` calls are answered in the browser from a
 real run recorded earlier (`src/demo/recording.json`), so the whole flow (create a profile, add an essay, find
 scholarships, open a match, ask the advisor) works offline and the match run takes as long as you pick (30 s to the
 real length). A bar at the bottom says what to do next and has buttons that fill in the sample student and attach the
 sample essay; "Behind the scenes" shows the rule stages and the four agents working on each scholarship, timed to the
 recorded run. Pause, skip and reset are in the bar. `npm run build:demo` builds it to `dist-demo/` and
-`npm run preview:demo` serves that build. The normal build does not include any of it.
+`npm run preview:demo` serves that build. In the normal build the demo is a separate chunk that is only downloaded when someone opens `/demo`.
 
 Record a new run (it uses the AI provider in `.env`, works on a copy of the catalog, and takes several minutes):
 

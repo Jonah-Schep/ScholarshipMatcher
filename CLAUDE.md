@@ -43,8 +43,10 @@ agent roles or pipeline change.
   `scholarmatch-web`). `npm run build` type-checks and builds. After changing an API route or schema:
   `python scripts/export_openapi.py`, then `npm run gen:api` (regenerates `src/api/schema.d.ts`), then `npm run typecheck`.
   TypeScript stays on 5.x: `openapi-typescript` needs the JS compiler API that TypeScript 7 dropped.
-- Demo for an audience, no backend: `cd frontend && npm run demo` → http://localhost:5174 (launch config `scholarmatch-demo`).
-  Vite's `demo` mode installs `src/demo/install.ts` before the app loads: it answers `/api` fetches and the job
+- Demo for an audience: open `/demo` in the running web app (linked from the start page and from the "can't reach the
+  API" notice; works with no API). It sets a per-tab sessionStorage flag (`src/demo/flag.ts`) and "Exit demo" clears it.
+  `npm run demo` (port 5174, launch config `scholarmatch-demo`) runs the same thing with no API at all.
+  `main.tsx` loads `src/demo/install.ts` (a lazy chunk, only downloaded in demo mode) before the app: it answers `/api` fetches and the job
   `EventSource` in the browser from `src/demo/recording.json`, and mounts a presenter bar and a "Behind the scenes" drawer
   (`src/demo/panel.tsx`) beside the unchanged pages. Replay time comes from the wall clock (`demo/store.ts`), so pause and
   page reloads work. Re-record with `python scripts/record_demo.py [--cap 8] [--db PATH] [--env PATH]` (real provider,

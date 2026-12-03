@@ -156,7 +156,7 @@ export function Layout() {
         {failed ? (
           <div className="notice error" role="alert">
             <strong>Can't reach the ScholarMatch API.</strong> Start it with <code>python -m scholarmatch.api</code>{" "}
-            from the project folder, then reload. ({failed})
+            from the project folder, then reload. ({failed}) To show the app without it, <a href="/demo">open the demo</a>.
           </div>
         ) : !ready ? (
           <p className="muted">Loading…</p>
