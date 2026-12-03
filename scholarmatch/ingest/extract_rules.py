@@ -167,6 +167,9 @@ _PAST_LEVEL = re.compile(r"\bgraduat\w* (?:of|from) [^.;]{0,60}?high school|"
                          r"undergraduate degree", re.I)
 
 
+_MONEY_TERMS = re.compile(r"\b(?:may|can|will|could) receive (?:up to |a maximum of )?\$|\bup to \$[\d,]+[^.;]{0,30}?"
+                          r"\b(?:their|per (?:year|term|semester))\b|\brenew(?:ed|able|al)\b[^.;]{0,40}?\b(?:years?|terms?)\b",
+                          re.I)
 # "the Accounting or MSA programs": an undergraduate program named next to a graduate one
 _OR_UG_PROGRAM = re.compile(rf"\b(?-i:[A-Z][a-z]+) (?:or|and) (?:an? |the )?{_GRAD_TOKEN}\s+programs?\b", re.I)
 
@@ -243,6 +246,9 @@ GROUP_PATTERNS: dict[str, str] = {
                 r"|\b(?:earned|completed) an associate(?:'s|’s)? degree\b"
                 # "transferring to Virginia Tech after completion of an associate degree" (VT-VCCS, rules-7)
                 r"|\btransferring to [^.;]{0,40}?\bafter (?:the )?(?:completion of|completing|earning) an associate",
+    # "graduated from or lived at the Masonic Orphanage in Oxford, NC" (rules-12)
+    "children's home": r"\b(?:lived|li(?:ve|ves|ving)|resided|grew up|placed|raised) (?:at|in) (?:the |an? )?[^.;]{0,40}?"
+                       r"\b(?:orphanage|children(?:'|’)?s home|home for children|group home|foster care)\b",
     "medical condition": r"\b(?:students?|applicants?)(?: whose lives have been)? (?:with|diagnosed with|living with|"
                          r"impacted by|affected by) (?:type [12] )?(?:diabetes|[^.;]{0,30}?\b(?:disease|disorder|condition)s?\b)",
 }
@@ -320,10 +326,10 @@ _PLACE_RX = {
 # "Resident of X County") or after a word about the applicant ("Applicants must have graduated from"), so a
 # biography ("…and a graduate of Marion High School, she…") is not read as a rule.
 _LOC_PLURAL = re.compile(
-    r"\b(?:residents of|(?:students|applicants|candidates|graduates|seniors|juniors) (?:from|of|at|in|attending)|"
+    r"\b(?:residents of|(?:students|applicants|candidates|graduates|seniors|juniors|freshmen) (?:from|of|at|in|attending)|"
     r"(?:high )?schools? (?:in|of)|count(?:y|ies) of)\s+$", re.I)
 _LOC_SINGULAR = re.compile(
-    r"\b(?:resident of|(?:student|applicant|graduate|senior) (?:from|of|at|in|attending)|"
+    r"\b(?:resident of|(?:student|applicant|graduate|senior|freshman) (?:from|of|at|in|attending)|"
     r"resid(?:e|es|ing) in|li(?:ve|ves|ving) in|domiciled in|graduat(?:ed|ing|e) from|attend(?:s|ing)?|"
     r"enrolled (?:at|in))\s+$", re.I)
 _LOC_SUBJECT = re.compile(
@@ -705,6 +711,11 @@ def rising_years(sentence: str) -> set[str]:
     return {yr for yr in rising if not re.search(rf"(?<!rising )\b{yr}s?\b", low)}
 
 
+# "If no such applicant exists, the scholarship will go to …": the listing names a second way in (rules-12)
+FALLBACK = re.compile(r"\bif (?:no|there (?:is|are) no)\b[^.;]{0,40}?\b(?:applicants?|candidates?|students?|"
+                      r"recipients?)\b", re.I)
+
+
 def locality_has_alternative(sentence: str, locs: list[str]) -> bool:
     """"Resident of Mecklenburg County or have accessed … programming": after the place, " or " opens another way to
     qualify that is not a place, so living elsewhere does not rule the student out."""
@@ -716,6 +727,8 @@ def locality_has_alternative(sentence: str, locs: list[str]) -> bool:
             end = max(end, m.end())
     if not end:
         return False
+    if FALLBACK.search(sentence[:end]):
+        return True                       # a fallback: the earlier sentence names the first way in (rules-12)
     return bool(re.search(r"\bor (?:(?:who|whose|that) )?(?:have|has|had|are|is|be|been|participat\w*|accessed|access|"
                           r"an? member|members?|descendants?|child(?:ren)?|employees?|dependents?|spouses?|served|"
                           r"currently)\b", sentence[end:], re.I))
@@ -791,22 +804,26 @@ def extract(s: Scholarship) -> Criteria:
             ev["institution_types"] = inst_ev
 
     # --- level / class year
+    # Amounts and renewals are not eligibility: "up to $7,500 for their sophomore, junior and senior years" (Palmetto
+    # Fellows) does not open the award to current juniors (rules-12).
+    lvl_hard = [h for h in hard if not _MONEY_TERMS.search(h)]
+    low_lvl = " ".join(lvl_hard).lower()
     # On a university's own portal "graduating senior" means a college senior; on a high-school counselor
     # page it means a high-school senior.
     college_portal = s.source.startswith("academicworks_")
-    college_grad_senior = college_portal and re.search(r"graduating seniors?\b(?! (are|is) not eligible)", low_hard) and "high school" not in low_hard
+    college_grad_senior = college_portal and re.search(r"graduating seniors?\b(?! (are|is) not eligible)", low_lvl) and "high school" not in low_lvl
     hs_rx = r"high school (senior|student|graduat)|incoming (freshm[ae]n|first[- ]year|undergraduates?)|entering freshm[ae]n"
     if not college_portal:
         hs_rx += r"|graduating senior"
-    if re.search(hs_rx, low_hard):
+    if re.search(hs_rx, low_lvl):
         c.levels.append("hs_senior")
     # "incoming undergraduate students" are new students, not current ones (Merryman, rules-7). Generic enrollment
     # wording ("full-time student", "currently enrolled") is not a level when the listing says graduate (rules-10).
-    grad_sent = graduate_program(hard, s.school)
-    grad_generic = bool(_GRAD_GENERIC.search(low_hard))
+    grad_sent = graduate_program(lvl_hard, s.school)
+    grad_generic = bool(_GRAD_GENERIC.search(low_lvl))
     strong_ug = re.search(rf"(?<!incoming )undergrad(?:uate)?s?\b{_UNDERGRAD_PAST}|sophomore|junior\b|"
-                          r"rising (sophomore|junior|senior)|upper[- ](?:division|level)\b", _PAST_LEVEL.sub(" ", low_hard))
-    weak_ug = re.search(r"currently enrolled|current(ly)? (college )?student|full[- ]time student", low_hard)
+                          r"rising (sophomore|junior|senior)|upper[- ](?:division|level)\b", _PAST_LEVEL.sub(" ", low_lvl))
+    weak_ug = re.search(r"currently enrolled|current(ly)? (college )?student|full[- ]time student", low_lvl)
     if college_grad_senior or strong_ug or (weak_ug and not grad_generic and not grad_sent):
         c.levels.append("undergrad")
     if grad_generic:
@@ -814,7 +831,7 @@ def extract(s: Scholarship) -> Criteria:
     # Graduate / professional programs: graduate only, unless the listing also names undergraduates.
     if grad_sent:
         ev["levels"] = grad_sent
-        if not names_undergrads(" ".join(hard)):
+        if not names_undergrads(" ".join(lvl_hard)):
             c.levels = ["graduate"]
         else:                                    # "BSN and MSN students", "pre-med or medical students"
             if not {"hs_senior", "undergrad"} & set(c.levels):
@@ -823,18 +840,18 @@ def extract(s: Scholarship) -> Criteria:
                 c.levels.append("graduate")
     # "rising seniors" are juniors now: the year below counts (and the named year itself, which the hard filter
     # turns into an unknown, see hard_filter.check).
-    rising = {m.group(1) for m in _RISING.finditer(low_hard)}
+    rising = {m.group(1) for m in _RISING.finditer(low_lvl)}
     for yr in ("freshman", "sophomore", "junior", "senior"):
-        named = re.search(rf"(?<!rising )\b(current )?{yr}s?\b", low_hard) and not (
-            yr == "senior" and "high school senior" in low_hard and "undergrad" not in c.levels)
+        named = re.search(rf"(?<!rising )\b(current )?{yr}s?\b", low_lvl) and not (
+            yr == "senior" and "high school senior" in low_lvl and "undergrad" not in c.levels)
         if named or yr in rising or any(_YEAR_BELOW[r] == yr for r in rising):
             c.class_years.append(yr)
     if c.class_years:
-        ev["class_years"] = next((x for x in hard if re.search(r"\b(?:freshm[ae]n|sophomores?|juniors?|seniors?)\b",
+        ev["class_years"] = next((x for x in lvl_hard if re.search(r"\b(?:freshm[ae]n|sophomores?|juniors?|seniors?)\b",
                                                                 x, re.I)), "")
     # A university award whose NAME marks it graduate ("Graduate Fellowship", "(Grad)", "Fellowships - MBAs") is
     # graduate only, unless the text names undergraduates (rules-10).
-    if college_portal and _GRAD_NAME.search(s.name) and not names_undergrads(" ".join(hard)) and not c.class_years:
+    if college_portal and _GRAD_NAME.search(s.name) and not names_undergrads(" ".join(lvl_hard)) and not c.class_years:
         c.levels, ev["levels"] = ["graduate"], ev.get("levels") or s.name
     if c.class_years and c.levels and not {"hs_senior", "undergrad"} & set(c.levels):
         c.levels.insert(0, "undergrad")       # "Senior or graduate accounting student" (rules-10)
@@ -842,7 +859,7 @@ def extract(s: Scholarship) -> Criteria:
         if c.class_years:                     # "Senior Co-op student" (C.T. Tate): a college year is undergrad (rules-7)
             c.levels = ["undergrad"]
         else:
-            c.levels = ["undergrad", "graduate"] if _GRAD_WORD.search(low_hard) else []
+            c.levels = ["undergrad", "graduate"] if _GRAD_WORD.search(low_lvl) else []
 
     # --- majors (only in restrictive sentences). A field named as the major wins; a College/School/Department name
     # next to it is context ("College of Engineering" + "majoring in Computer Engineering"). When the unit is the only

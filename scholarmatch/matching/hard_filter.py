@@ -12,7 +12,7 @@ import re
 
 from .. import config, db
 from ..ingest import scam
-from ..ingest.extract_rules import (STATE_NAMES, field_match, locality_has_alternative, non_resident_has_alternative,
+from ..ingest.extract_rules import (FALLBACK, STATE_NAMES, field_match, locality_has_alternative, non_resident_has_alternative,
                                     non_resident_state, rising_years, unit_name)
 from ..models import Criteria, HardCheck, Scholarship, StudentProfile
 from ..textutil import norm
@@ -177,7 +177,14 @@ def check(s: Scholarship, c: Criteria, p: StudentProfile) -> list[HardCheck]:
         if getattr(c, field):
             add(name, _tri(True, getattr(p, attr)), label)
     if c.restricted_groups:
-        out.append(group_check(c.restricted_groups, p))
+        g = group_check(c.restricted_groups, p)
+        if g.result == "fail" and FALLBACK.search(s.full_text(questions=False)):
+            # "… lived at the Masonic Orphanage. If no such applicant exists, … a freshman from Pitt County": the group
+            # is only the first way in (rules-12)
+            g = HardCheck(name="Specific group", result="unknown", weight="restrictive",
+                          detail=f"Mainly for a specific group: “{'; '.join(c.restricted_groups[:2])}”. The listing "
+                                 f"names another way to qualify if no one from that group applies.")
+        out.append(g)
     return out
 
 

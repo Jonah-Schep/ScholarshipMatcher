@@ -772,6 +772,33 @@ def test_rows_that_are_not_one_award_are_left_out():
     assert _ex("Awarded to students in the energy field doing a Summer internship in Russia.").restricted_groups
 
 
+def test_fallback_awards_and_amount_sentences():
+    """rules-12: "lived at the Masonic Orphanage … If no such applicant exists, … an incoming freshman from Pitt
+    County" has two ways in; "up to $7,500 for their sophomore, junior and senior years" is not an eligibility rule."""
+    text = ("This scholarship will be awarded to a student that graduated from or lived at the Masonic Orphanage in "
+            "Oxford, NC. If no such applicant exists, the scholarship will go to an incoming freshman from Pitt County, NC.")
+    gilbert = sch("gil", "Gilbert", text, **_ECU)
+    c = _ex(text, **_ECU)
+    assert c.localities == ["Pitt County"] and c.restricted_groups
+    kai = _p(state="NC", level="hs_senior", intended_schools=["ecu"])                 # no county given
+    ch = _checks(gilbert, kai)
+    assert ch["Locality"].result == "unknown" and ch["Specific group"].result == "unknown"
+    hannah = _p(state="NC", county="Pitt", level="hs_senior", intended_schools=["ecu"], no_special_affiliations=True)
+    ch = _checks(gilbert, hannah)
+    assert ch["Locality"].result == "pass"
+    assert ch["Specific group"].result == "unknown" and ch["Specific group"].weight == "restrictive"   # not a fail
+    wake = _p(state="NC", county="Wake", level="hs_senior", intended_schools=["ecu"])
+    assert _checks(gilbert, wake)["Locality"].result == "unknown"                    # the orphanage route remains
+    palmetto = sch("pf", "Palmetto Fellows Scholarship", "The Palmetto Fellows Scholarship is a merit-based program "
+                   "recognizing the most academically talented high school seniors. Palmetto Fellows may receive up to "
+                   "$6,700 their freshman year and up to $7,500 for their sophomore, junior and senior years.",
+                   source="sc_che", geo_scope="sc")
+    pc = extract_rules.extract(palmetto)
+    assert pc.levels == ["hs_senior"] and pc.class_years == []
+    junior = _p(state="SC", level="undergrad", class_year="junior", current_school="usc")
+    assert _checks(palmetto, junior)["Education level"].result == "fail"
+
+
 def test_unit_check_is_never_a_certain_pass():
     nurse = _p(state="NC", level="undergrad", current_school="ecu", majors=["Nursing"])
     hhs = sch("h", "Pecheles", "For students in the College of Health and Human Sciences.", **_ECU)

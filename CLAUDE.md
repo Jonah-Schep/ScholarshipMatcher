@@ -172,8 +172,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 262 collected = 258 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-11`, `p5`, `rubric-6`, `checks-2`, `pipeline-3`.
+- Tests: 263 collected = 259 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-12`, `p5`, `rubric-6`, `checks-2`, `pipeline-3`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.
@@ -188,7 +188,10 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
     (`restricted_groups` vs `affiliations` / `no_special_affiliations`, `military_affiliation`), locality (only behind
     restrictive wording, never from preference sentences), college attending (`destination_schools`), residency
     (`non_resident_required`), age (`min_age` vs the optional local `age`), type of college (`institution_types`).
-    A sentence offering an "or" alternative gives an unknown. Check details never repeat the student's affiliations,
+    A sentence offering an "or" alternative gives an unknown, and so does a fallback route ("If no such applicant
+    exists, … a freshman from Pitt County", `extract_rules.FALLBACK`): a group or locality fail becomes a
+    restrictive unknown. Amount and renewal sentences ("up to $7,500 for their sophomore, junior and senior years")
+    never set levels or class years (`_MONEY_TERMS`, rules-12). Check details never repeat the student's affiliations,
     county, city or high school.
   - **Levels and majors:** graduate/professional program wording sets `levels` to graduate
     (`extract_rules.GRADUATE_PROGRAMS`; program letters in `_GRAD_TOKEN`, e.g. MACC, IMBA, MHR, MSA). Generic
