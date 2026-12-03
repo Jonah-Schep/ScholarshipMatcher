@@ -164,6 +164,10 @@ const SECTIONS: { title: string; items: Qa[] }[] = [
               <li>Its deadline has passed or the sponsor marked it as ended.</li>
               <li>It is for another state or a school you don't attend, or needs a higher GPA than yours.</li>
               <li>It is a loan, a reimbursement or a form, not a scholarship.</li>
+              <li>
+                It is not a single award: a link to a scholarship list, search site or advice page, or money for a
+                university program rather than for students.
+              </li>
               <li>It failed the scam screen.</li>
               <li>A stated requirement clearly doesn't match your profile (for example graduate students only).</li>
               <li>It isn't in the catalog. ScholarMatch covers a set of Virginia, North Carolina and South Carolina sources, not every scholarship.</li>

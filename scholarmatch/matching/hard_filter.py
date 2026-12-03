@@ -11,6 +11,7 @@ import json
 import re
 
 from .. import config, db
+from ..ingest import scam
 from ..ingest.extract_rules import (STATE_NAMES, field_match, locality_has_alternative, non_resident_has_alternative,
                                     non_resident_state, rising_years, unit_name)
 from ..models import Criteria, HardCheck, Scholarship, StudentProfile
@@ -69,6 +70,10 @@ def check(s: Scholarship, c: Criteria, p: StudentProfile) -> list[HardCheck]:
     # The stricter LLM reading of levels applies only when the Extractor confirmed them with a grounded quote; a level
     # carried over from the rules alone keeps its rule-mode meaning (workers.to_criteria, `from_rules`).
     llm = c.extracted_by == "llm+rules" and "levels" not in c.from_rules
+
+    not_award = scam.not_an_award(s)
+    if not_award:
+        add("Award type", "fail", not_award)
 
     if s.school:
         school_name = config.SCHOOLS[s.school][0]

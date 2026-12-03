@@ -172,8 +172,8 @@ Full sequence diagram: `docs/architecture.md`.
 ## Current state (update as work lands)
 Fix plan WP0–WP8 are done (WP6 apart from the supplement values). History, dated live-run findings and catalog
 snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it before changing a rule below.
-- Tests: 261 collected = 257 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
-- Versions: `rules-10`, `p5`, `rubric-6`, `checks-2`, `pipeline-2`.
+- Tests: 262 collected = 258 pass + 4 strict xfail ("WP6-supplement"; they wait on the user's PDF values).
+- Versions: `rules-11`, `p5`, `rubric-6`, `checks-2`, `pipeline-3`.
 - Catalog: sizes differ by machine and change with each scrape; check `GET /api/catalog/stats` or the Data & audit page.
 - Behaviour that is easy to miss when reading one file:
   - **Unknown amounts:** "$0.00" means unknown (`amount_value=None`, "Varies", plus a flag). It is not excluded.
@@ -218,6 +218,9 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
     `SM_LLM_MAX_INFLIGHT`). `Supervisor._evaluate` turns *any* per-item exception into the rule-based fallback
     (`llm_failure` for an `LLMError`, else `item_error`), so one item can never end a run.
   - **Forms:** `ingest/scam.is_form` tags survey / release forms (`aid_type = "form"`); the SQL stage drops them.
+  - **Not one award** (`scam.not_an_award`, checked in `hard_filter.check` as "Award type", so no re-ingest is
+    needed): counselor-page link-only rows that name a list, search site or tips page, and funds whose text only
+    supports a university program (pipeline-3).
 - Supplements (decision D2): `manual_sources/supplements/sc_che.csv` holds only `TODO(user)` placeholders, which are
   ignored. `manual.load_all` does not read that subfolder.
 - Live check 2026-11-18 (VT ARC, `SM_MAX_LLM_CANDIDATES=5`, catalog copy): Streamlit in a browser and the API each ran

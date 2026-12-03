@@ -71,7 +71,7 @@ FIELDS = {
     "construction": ("design", r"building construction|construction", "architecture"),
     "biology": ("science", r"biolog|biochem|microbiology|neuroscience|biomedical sciences?", None),
     "marine science": ("science", r"marine (?:science|biolog)|oceanograph|ocean science", None),
-    "materials science": ("engineering", r"materials science|materials engineer", "engineering"),
+    "materials science": ("engineering", r"materials science|materials engineer|\bmse\b", "engineering"),
     "aviation": ("aviation", r"aviation|aeronautic", None),
     "chemistry": ("science", r"chemistry", None),
     "physics": ("science", r"physics|astronom", None),
@@ -235,6 +235,8 @@ GROUP_PATTERNS: dict[str, str] = {
     "award holders": r"\brecipients? of (?:a|an|the) (?!scholarship\b)[^.;]{1,60}?\bscholarship\b"
                      r"|\breceiving an? (?!scholarship\b)[^.;]{1,40}?\bscholarship\b"
                      r"|\bcompleted (?:a|an|the) [^.;]{0,60}?\b(?:co-?op|internship)\b(?: program\b)?"
+                     # "students in the energy field doing a Summer internship in Russia" (rules-11)
+                     r"|\b(?:doing|completing|undertaking|participating in) (?:a|an) [^.;]{0,30}?\binternship\b"
                      r"|\b(?:registered with|connected (?:with|to)|recognized [^.;]{0,40}?\bby) (?:the )?Services for "
                      r"Students with Disabilities\b",
     "transfer": r"\btransfer(?:ring)? (?:students? )?from (?:a |the )?(?:community college|VCCS|(?-i:[A-Z]))"

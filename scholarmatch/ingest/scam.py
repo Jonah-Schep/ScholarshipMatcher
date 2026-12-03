@@ -60,3 +60,29 @@ _FORM = re.compile(r"\bthis application is (?:a|only a) (?:survey|form)\b|\b(?:n
 
 def is_form(s: Scholarship) -> bool:
     return bool(_FORM.search(f"{s.name}\n{s.description}"))
+
+
+# --- not a single award (rules-11). Counselor pages also link to scholarship search sites, lists, tips and scam
+# warnings; those rows are link-only (no amount, no description). A link-only row is an award only when its name ends
+# like one ("… Scholarship", "… Award", "… Grant", "… Fellowship", "… Fund") and reads like a name, not a site or list.
+# University funds whose whole text is support for a program ("To provide support for the Program in Real Estate")
+# carry no student wording at all. Both are checked when matching, so the stored catalog needs no re-ingest.
+_AWARD_NAME_END = re.compile(r"\b(?:scholarship|award|grant|fellowship|fund)\s*[\u200b\s]*$", re.I)
+_RESOURCE_WORDS = re.compile(r"\b(?:list|lists|search|tips|mistakes|scams?|website|websites|information|database|"
+                             r"directory|points|sign ?up)\b|www\.|\.(?:org|com|net)\b|\?|!|^\d+\s", re.I)
+_PROGRAM_SUPPORT = re.compile(r"^\s*(?:the purpose of this fund is )?to provide (?:general )?support (?:for|to) (?:the )?"
+                              r"(?:program|department|center|centre|institute|lab|laboratory|initiative)\b", re.I)
+_STUDENT_WORDS = re.compile(r"\b(?:students?|recipients?|scholars?|scholarships?|award(?:ed|s)?|applicants?|"
+                            r"majors?|undergraduates?|graduates?)\b", re.I)
+
+
+def not_an_award(s: Scholarship) -> str:
+    """Why a catalog row is not one award a student can apply for, or "" when it is (or might be)."""
+    name = (s.name or "").strip()
+    if s.extra.get("parse") == "link_only" and not s.amount_raw and not s.description:
+        if _RESOURCE_WORDS.search(name) or not _AWARD_NAME_END.search(name):
+            return "A link to a scholarship list, search site or advice page, not a single award."
+    body = (s.description or "").strip()
+    if body and _PROGRAM_SUPPORT.search(body) and not _STUDENT_WORDS.search(body):
+        return "Funding for a university program, not a scholarship students apply for."
+    return ""

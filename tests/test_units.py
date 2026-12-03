@@ -746,6 +746,32 @@ def test_graduate_awards_stay_graduate():
     assert _checks(mba, gr)["Education level"].result == "pass"
 
 
+def test_rows_that_are_not_one_award_are_left_out():
+    """rules-11: counselor-page links to lists / search sites / tips, and funds that only support a university
+    program, are not awards a student applies for."""
+    def link(name, **kw):
+        base = dict(amount_raw="", amount_min=None, amount_max=None)
+        base.update(kw)
+        return sch("l", name, "", source="gsite_northmeck", geo_scope="nc",
+                   extra={"section": "Scholarships", "parse": "link_only"}, **base)
+    for name in ("Mega List of Scholarships", "The Impactful Scholarship Search", "StudentScholarships.org",
+                 "Don't Fall for These 5 Scholarship Scams", "Scholarship Tips", "ScholarMe", "Weird Scholarships",
+                 "NEW CMS Scholarship Website!!", "The Scholarship System (The ultimate list of scholarships for women)"):
+        assert scam.not_an_award(link(name)), name
+    assert not scam.not_an_award(link("Hispanic Scholarship Fund"))           # reads like one award: kept
+    assert not scam.not_an_award(link("Mega List of Scholarships", amount_raw="$1,000"))   # has award details
+    fund = sch("f", "Real Estate Excellence Fund", "To provide support for the Program in Real Estate at Virginia Tech.", **_VT)
+    assert "university program" in scam.not_an_award(fund)
+    kept = sch("k", "Fintchre Fund", "This scholarship provides general scholarship support to the College of "
+               "Engineering and Technology.", **_ECU)
+    assert not scam.not_an_award(kept)
+    anyone = _p(state="NC", level="hs_senior", intended_schools=["vt"])
+    assert _checks(fund, anyone)["Award type"].result == "fail"
+    # rules-11 extras: "studying MSE" is materials science; "doing a Summer internship" limits the group
+    assert "materials science" in _ex("For undergraduate or graduate students studying MSE.").majors
+    assert _ex("Awarded to students in the energy field doing a Summer internship in Russia.").restricted_groups
+
+
 def test_unit_check_is_never_a_certain_pass():
     nurse = _p(state="NC", level="undergrad", current_school="ecu", majors=["Nursing"])
     hhs = sch("h", "Pecheles", "For students in the College of Health and Human Sciences.", **_ECU)
