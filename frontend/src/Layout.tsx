@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useP
 import { api, type Health, type Meta, unwrap } from "./api/client";
 import { InfoLink } from "./components/InfoLink";
 import { useLoad } from "./lib";
+import { THEMES, type ThemeId, useTheme } from "./theme";
 
 export interface AppContext {
   meta: Meta;
@@ -56,6 +57,7 @@ function usePageChange(main: React.RefObject<HTMLElement | null>, announce: (m: 
 
 export function Layout() {
   const { pid } = useParams();
+  const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
   const meta = useLoad(() => unwrap(api.GET("/api/meta")), []);
   const health = useLoad(() => unwrap(api.GET("/api/health")), []);
@@ -130,6 +132,20 @@ export function Layout() {
                   </option>
                 ))}
                 <option value="__new">+ New profile…</option>
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Colour theme</span>
+              <select
+                className="profile-select theme-select"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeId)}
+              >
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

@@ -248,13 +248,16 @@ snapshots are in `docs/fix_plan.md` ("WPn notes" and "After the plan"); read it 
   `ProfileIn` field also needs adding there and to the form. Live run through the web app (VT ARC, 5-item cap, catalog
   copy, 2026-11-18): essay themes, a 24-call run (about 11 min, no failures), save, chat and audit all worked, and no
   "Essay N" label was shown.
-- Web app look (2026-11-18): "Commons · Ink" theme (dark navy + gold, one dark theme; tokens at the top of
-  `frontend/src/styles.css`; Fraunces + Inter self-hosted via `@fontsource-variable`, no font CDN). Top nav with a
+- Web app look: three colour themes picked in the header (2026-12-03): "Paper" (soft white + pastel tints, the
+  default), "Solarized" (dark), "Catppuccin Latte" (light), "Catppuccin Mocha" (dark) and "Ink" (the original navy + gold). Tokens per theme at the top of
+  `frontend/src/styles.css` (`:root[data-theme=…]`); `src/theme.ts` saves the choice in localStorage and `index.html`
+  applies it before first paint. No hard-coded colours below the token blocks: add a token to every theme.
+  Fraunces + Inter self-hosted via `@fontsource-variable`, no font CDN. Top nav with a
   profile switcher; new profiles are created on the start page. Matches loads the whole run (`limit=500`) and filters
   client-side (strong fit / due in 30 days / 2 h or less); cards show chance, effort, essays and due date, with the
   rubric, evidence and checks behind "Why this match". Mockups: Claude Design canvas "ScholarMatch Redesign Concepts".
 - Web app accessibility (WCAG 2.1 AA audit, 2026-12-03; axe-core clean on every page, incl. 2.2 AA rules). Keep:
-  control outlines use `--field-border` (≥ 3:1 on every surface; `--border` is for cards/dividers only); one `<h1>` per
+  axe-core clean in every theme; control outlines use `--field-border` (≥ 3:1 on every surface in every theme; `--border` is for cards/dividers only); one `<h1>` per
   page, then `h2`/`h3` with no skipped level (`.kicker` gives the small uppercase look at any level); urgency in words
   too (`lib.dueIn`), never colour alone; `Layout` sets `document.title` per route (`pageTitle`), moves focus to `<main>`
   on page change and owns the polite live region (`useApp().announce`); error notices carry `role="alert"`; the FAQ
