@@ -33,10 +33,10 @@ FIELDS = {
     "biomedical engineering": ("engineering", r"biomedical engineer|bioengineer", "engineering"),
     "industrial engineering": ("engineering", r"industrial (and systems )?engineer", "engineering"),
     "aerospace engineering": ("engineering", r"aerospace (and ocean )?engineer", "engineering"),
-    "computer science": ("computing", r"computer science|computing|software|information technology|information systems|cybersecurity|data science", None),
-    "business": ("business", r"business|management|entrepreneur", None),
+    "computer science": ("computing", r"computer science|computing|software|information technology|information systems|information science|cybersecurity|data science", None),
+    "business": ("business", r"business|management|entrepreneur|human resources", None),
     "accounting": ("business", r"accounting|accountancy", "business"),
-    "finance": ("business", r"finance|financial planning", "business"),
+    "finance": ("business", r"finance|financial planning|real estate|risk management", "business"),
     "marketing": ("business", r"marketing", "business"),
     "economics": ("business", r"economics", "business"),
     "hospitality": ("business", r"hospitality|tourism", "business"),
@@ -45,40 +45,60 @@ FIELDS = {
     "health sciences": ("health", r"health sciences?|allied health|pre-?health", None),
     "nursing": ("health", r"nursing|nurse", "health sciences"),
     "advanced practice nursing": ("health", r"nurse practitioner|clinical nurse specialist|nurse anesthe|doctor of nursing practice|\bdnp\b", "nursing"),
-    "medicine": ("health", r"pre-?med|(?<!dental )(?<!veterinary )medicine|\bmedical\b", "health sciences"),
+    "medicine": ("health", r"pre-?med|(?<!dental )(?<!veterinary )(?<!sports )medicine|\bmedical\b(?! lab)", "health sciences"),
     "dentistry": ("health", r"dental|dentist", "health sciences"),
     "pharmacy": ("health", r"pharmac", "health sciences"),
     "physician assistant": ("health", r"physician assistant", "health sciences"),
     "occupational therapy": ("health", r"occupational therap", "health sciences"),
     "physical therapy": ("health", r"physical therap", "health sciences"),
     "recreational therapy": ("health", r"recreational therap", "health sciences"),
-    "public health": ("health", r"public health", "health sciences"),
+    "public health": ("health", r"public health|health promotion|health education", "health sciences"),
+    "health administration": ("health", r"health (?:services |care |information )?(?:administration|management)|"
+                                        r"health informatics", "health sciences"),
+    "respiratory therapy": ("health", r"respiratory (?:therap|care)", "health sciences"),
+    "radiologic science": ("health", r"radiolog|radiograph|sonograph|imaging sciences?", "health sciences"),
+    "clinical laboratory science": ("health", r"clinical lab|medical lab", "health sciences"),
+    "athletic training": ("health", r"athletic train|sports medicine", "health sciences"),
+    "recreation": ("health", r"recreation(?:al)? (?:sciences?|and leisure|management)|parks and recreation|leisure studies",
+                   "health sciences"),
     "nutrition": ("health", r"nutrition|dietetic", "health sciences"),
     "kinesiology": ("health", r"kinesiology|exercise science", "health sciences"),
     "veterinary": ("health", r"veterinar", "health sciences"),
     "agriculture": ("agriculture", r"agricultur|agribusiness|animal science|dairy|horticultur|crop|agronomy|food science", None),
-    "natural resources": ("agriculture", r"forestry|natural resources|wildlife|environmental science|conservation|fisher", "agriculture"),
+    "natural resources": ("agriculture", r"forestry|natural resources|wildlife|environmental (?:science|studies)|"
+                                        r"sustainab|conservation|fisher", "agriculture"),
     "architecture": ("design", r"architecture|landscape architecture|interior design|industrial design", None),
     "construction": ("design", r"building construction|construction", "architecture"),
-    "biology": ("science", r"biolog|biochem|microbiology|neuroscience", None),
+    "biology": ("science", r"biolog|biochem|microbiology|neuroscience|biomedical sciences?", None),
+    "marine science": ("science", r"marine (?:science|biolog)|oceanograph|ocean science", None),
+    "materials science": ("engineering", r"materials science|materials engineer", "engineering"),
+    "aviation": ("aviation", r"aviation|aeronautic", None),
     "chemistry": ("science", r"chemistry", None),
-    "physics": ("science", r"physics", None),
+    "physics": ("science", r"physics|astronom", None),
     "geosciences": ("science", r"geolog|geoscience|meteorolog", None),
     "mathematics": ("math", r"mathematic|statistics|actuarial", None),
     "rehabilitation": ("health", r"addiction|rehabilitation", "health sciences"),
     "communication sciences and disorders": ("health", r"communication sciences and disorders|communication disorders|"
-                                                       r"speech[- ]language|audiology", "health sciences"),
+                                                       r"speech[- ]language|speech (?:pathology|therapy)|audiology", "health sciences"),
     "psychology": ("social science", r"psycholog", None),
+    "anthropology": ("social science", r"anthropolog", None),
+    "geography": ("social science", r"geograph", None),
+    "urban planning": ("design", r"urban (?:and regional )?planning|city planning|regional planning", None),
+    "security studies": ("social science", r"security studies|homeland security|emergency management|fire science|"
+                                           r"intelligence studies", None),
     "human development": ("social science", r"child development|family relations|family and consumer sciences?|"
-                                            r"human development|family science|family studies", None),
-    "political science": ("social science", r"political science|public policy|international (studies|relations)|government", None),
+                                            r"human development|family science|family studies|child life", None),
+    "political science": ("social science", r"political science|public policy|public (?:administration|affairs)|"
+                                           r"international (studies|relations)|global studies|government", None),
     "sociology": ("social science", r"sociolog|social work|criminal justice|criminolog", None),
     "history": ("humanities", r"history", None),
     "english": ("humanities", r"english|creative writing|literature", None),
-    "languages": ("humanities", r"foreign language|spanish|french|german|linguistics", None),
+    "languages": ("humanities", r"foreign language|spanish|french|german|linguistics|classics|classical studies", None),
+    "cultural studies": ("humanities", r"gender studies|women'?s studies|african(?:a| american)? studies|ethnic studies|"
+                                       r"latin[aox] studies|asian american studies|american studies", None),
     "philosophy": ("humanities", r"philosophy|religio", None),
     "communication": ("communication", r"communications?(?! (?:sciences and disorders|disorders))|journalism|"
-                                       r"public relations|media", None),
+                                       r"public relations|advertising|media", None),
     "arts": ("arts", r"\bart\b|(?<!liberal )\barts\b|studio art|graphic design|cinema|film", None),
     "music": ("arts", r"music", "arts"),
     "theatre": ("arts", r"theatre|theater|\bdrama\b|\bdance\b", "arts"),
@@ -99,8 +119,10 @@ _MAJOR_WORDS = re.compile(r"\bmajor(?:s|ing|ed)?\b|\bdegree in\b|\bstudying\b|\b
 # Rehabilitation Studies". The unit name is capitalised; it stops at the first lower-case word ("…Sciences who").
 _UNIT_RX = re.compile(r"\b((?i:college|school|department|dept\.?|division) of (?:the )?"
                       r"((?-i:[A-Z][\w'’-]*)(?:,? (?:(?:and|&) )?(?:of )?(?-i:[A-Z][\w'’-]*))*))")
-_SCIENCES = ["biology", "chemistry", "physics", "geosciences", "mathematics", "psychology", "economics"]
-_HUMANITIES = ["history", "english", "languages", "philosophy", "political science", "sociology", "communication"]
+_SCIENCES = ["biology", "chemistry", "physics", "geosciences", "mathematics", "psychology", "economics",
+             "marine science"]
+_HUMANITIES = ["history", "english", "languages", "philosophy", "political science", "sociology", "communication",
+               "anthropology", "geography", "cultural studies", "security studies"]
 # Units whose name does not map to the right fields by keyword: broad colleges get the fields they hold at VT / ECU /
 # USC (so "College of Science" does not admit a computer science student, who is in Engineering at all three), and
 # "Arts and Sciences" no longer reads as the `arts` field. Checked in order; first match wins.

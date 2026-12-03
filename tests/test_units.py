@@ -537,6 +537,7 @@ def test_wp4_fields_narrow_and_carry_over():
 # ----------------------------------------------------------------------------- WP5: graduate programs, units, majors
 _ECU = dict(source="academicworks_ecu", school="ecu", geo_scope="nc")
 _VT = dict(source="academicworks_vt", school="vt", geo_scope="va")
+_USCD = dict(source="academicworks_usc", school="usc", geo_scope="sc")
 
 
 def _p(**kw):
@@ -664,8 +665,8 @@ def test_department_inside_a_college_limits_to_the_department():
               "Physical Therapy (PT/ PTHE) within the College of Health and Human Sciences.", **_ECU)
     assert _checks(own, pt)["Field of study"].result == "pass"
     # a department the field list cannot read: the college's fields, but never a certain pass
-    cls = sch("cls", "Dept CLS", "This scholarship is available to students enrolled in a program in the Department "
-              "of Clinical Laboratory Science (CL/ CLSC / CLS ) within the College of Health and Human Sciences.", **_ECU)
+    cls = sch("cls", "Dept IP", "This scholarship is available to students enrolled in a program in the Department "
+              "of Interdisciplinary Professions within the College of Health and Human Sciences.", **_ECU)
     assert _ex(cls.description).majors_from_unit is True
     assert _checks(cls, pt)["Field of study"].result == "unknown"
     bio = _p(state="VA", level="undergrad", class_year="senior", current_school="ecu", majors=["Biology"])
@@ -682,6 +683,27 @@ def test_department_inside_a_college_limits_to_the_department():
     # units joined by "or" are alternatives: both count
     either = _ex("For students in the College of Engineering or the Department of Physics.")
     assert {"engineering", "physics"} <= set(either.majors)
+
+
+def test_more_majors_are_recognised():
+    """rules-9: a major outside the field list made every major-limited award "Verify" (Marine Science vs nursing)."""
+    tyler = _p(state="SC", level="undergrad", class_year="junior", current_school="usc", majors=["Marine Science"])
+    nurse = sch("n", "Nursing award", "Awarded to a junior or senior majoring in nursing.", **_USCD)
+    assert _checks(nurse, tyler)["Field of study"].result == "fail"
+    marine = sch("m", "Marine award", "For students majoring in marine science.", **_USCD)
+    assert _checks(marine, tyler)["Field of study"].result == "pass"
+    assert extract_rules.field_match(["biology"], ["Marine Biology"]) == "pass"
+    for major, field in (("Sports Medicine", "athletic training"), ("Medical Laboratory Science",
+                         "clinical laboratory science"), ("Speech Pathology", "communication sciences and disorders"),
+                         ("Anthropology", "anthropology"), ("Public Administration", "political science"),
+                         ("Astronomy", "physics"), ("Environmental Studies", "natural resources")):
+        assert field in extract_rules.field_keys(major), (major, extract_rules.field_keys(major))
+    fk = extract_rules.field_keys
+    assert "medicine" not in fk("Sports Medicine") and "medicine" not in fk("Medical Laboratory Science")
+    assert fk("Campus Recreation and Wellness (CRW) student employees") == set()     # a job, not a major
+    assert fk("Recreation Sciences") == {"recreation"}
+    for vague in ("Undecided", "Liberal Studies", "Interdisciplinary Studies"):
+        assert fk(vague) == set()                          # still unknown: nothing to compare
 
 
 def test_unit_check_is_never_a_certain_pass():
