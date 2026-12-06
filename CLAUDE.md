@@ -7,8 +7,8 @@ Keep it current when behaviour, commands or invariants change.
 ScholarMatch: a scholarship matcher for VA/NC/SC students. Python 3.12+, two UIs (Streamlit `app.py`; a React + TypeScript web
 app in `frontend/`) over one FastAPI HTTP API, SQLite, a supervised multi-agent LLM pipeline. Course final project (ADSAI).
 Specs: `docs/requirements.md` (numbered A1–D7), `docs/architecture.md`. Scraping rules: `scraper-brief.md`.
-Course showcase write-up: `showcase_summary.md` and `showcase/scholarmatch_overview.html`; keep them in step when the
-agent roles or pipeline change.
+Course showcase write-up: `showcase_summary.md`, `showcase/scholarmatch_overview.html` and the speaker notes
+`showcase/talk_cheatsheet.html`; keep them in step when the agent roles, pipeline or evaluation numbers change.
 
 ## Commands
 - Install: `pip install -r requirements.txt` (Python 3.12+; Node.js 20.19+/22.12+ only for `frontend/`). Per-OS
@@ -33,6 +33,8 @@ agent roles or pipeline change.
 - Refresh the regression corpus from a real catalog: `python scripts/export_regression.py --db PATH [--dry-run]`
 - On the Mac, `python` is not on PATH: use `.venv/bin/python` everywhere above. The venv lives only in the main
   checkout, so from a worktree under `.claude/worktrees/<name>/` use `../../../.venv/bin/python`.
+  A worktree also has no `data/` or `.env` (`config.py` loads `.env` from the checkout root): to use or extend the
+  real catalog, set `SM_DATA_DIR` to the main checkout's `data/` and export `SCRAPER_CONTACT_EMAIL` from its `.env`.
 - App: `streamlit run app.py`, port 8517. Launch configs in `.claude/launch.json`: `scholarmatch` (Windows,
   `python` on PATH) and `scholarmatch-mac` (`.venv/bin/python`; the `-mac` configs work on Linux too).
 - API: `python -m scholarmatch.api` → `http://127.0.0.1:8000` (`/docs`, `/openapi.json`); launch config
@@ -60,6 +62,8 @@ agent roles or pipeline change.
   page reloads work. Re-record with `python scripts/record_demo.py [--cap 8] [--db PATH] [--env PATH]` (real provider,
   catalog copy with its agent cache emptied, made-up student; several minutes). Re-record after an API schema change.
 - Sample catalog, offline: `python scripts/load_sample.py`
+- Demo profiles for presenting (three made-up students, `demo-*`): `python scripts/load_demo_profiles.py`
+  (`--remove` erases them); what each one shows is in `demo/README.md`, essays for live upload in `demo/essays/`.
 - Made-up test students (5 per college, some with essays): start the app, then `python scripts/seed_test_profiles.py`
   (`--replace` recreates them; essay themes use the configured AI provider).
 - Scrape: `python -m scholarmatch.scrapers.runner --sources vt,ecu,sc_che,gsites,manual` (needs `SCRAPER_CONTACT_EMAIL`)

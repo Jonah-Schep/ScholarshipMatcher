@@ -1,0 +1,149 @@
+<title>ScholarMatch Talk Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: single phone column, sticky section chips, one card per talk segment */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #1c2421; --muted: #5a6661;
+  --accent: #0f6b5c; --accent-soft: #e1efec; --line: #d9dfdc; --warn: #8a4b0f; --warn-soft: #f8ecdf;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e6ece9; --muted: #9aa8a2;
+  --accent: #5fc4b0; --accent-soft: #1d3330; --line: #2c3632; --warn: #f0b27a; --warn-soft: #34261a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e6ece9; --muted: #9aa8a2;
+  --accent: #5fc4b0; --accent-soft: #1d3330; --line: #2c3632; --warn: #f0b27a; --warn-soft: #34261a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+h1 { font-family: var(--display); font-size: 1.6rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: .95rem; }
+.frame { background: var(--accent); color: var(--bg); border-radius: 12px; padding: 14px 16px; font-family: var(--display); font-weight: 500; font-size: 1.1rem; line-height: 1.35; }
+.frame small { display: block; font-family: var(--body); font-size: .78rem; opacity: .85; margin-top: 6px; font-weight: 400; }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+nav a { flex: none; font-size: .8rem; font-weight: 600; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 10px; border-radius: 999px; }
+nav a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; scroll-margin-top: 56px; }
+h2 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 2px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+h2 .t { font-family: var(--body); font-size: .75rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.who { font-size: .78rem; color: var(--muted); margin: 0 0 8px; letter-spacing: .03em; text-transform: uppercase; }
+ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+li::marker { color: var(--accent); }
+b { font-weight: 600; }
+.say { margin-top: 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; font-style: italic; }
+.caution { margin-top: 10px; background: var(--warn-soft); color: var(--warn); padding: 8px 12px; border-radius: 8px; font-size: .92rem; }
+.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
+.nums div { background: var(--accent-soft); border-radius: 8px; padding: 8px; text-align: center; }
+.nums strong { display: block; font-family: var(--display); font-size: 1.4rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nums span { font-size: .8rem; color: var(--muted); line-height: 1.2; display: block; }
+dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+dt { font-weight: 600; }
+dd { margin: 2px 0 0; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ScholarMatch talk notes</h1>
+    <p class="sub">VT audience: deans, researchers, DS students, CS / math / stats faculty</p>
+  </header>
+
+  <div class="frame">"Rules decide who qualifies, supervised AI agents judge fit, code does the math."
+    <small>Open with it. Come back to it in every section.</small></div>
+
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#design">Design</a><a href="#stats">Numbers</a><a href="#eval">Eval</a><a href="#trust">Trust</a><a href="#demo">Demo</a><a href="#close">Close</a><a href="#qa">Q&amp;A</a>
+  </nav>
+
+  <section id="problem">
+    <h2>The problem <span class="t">~1 min</span></h2>
+    <p class="who">Everyone</p>
+    <ul>
+      <li>VA / NC / SC students dig through thousands of scattered listings, some of them scams.</li>
+      <li>The real cost is time spent on awards they can't win.</li>
+      <li><b>VT finding:</b> the public portal lists only ~190 awards. Most VT money sits behind the sign-in General Scholarship Application, so the app shows it first as "Start here".</li>
+    </ul>
+  </section>
+
+  <section id="design">
+    <h2>Why it's split up <span class="t">core</span></h2>
+    <p class="who">CS &amp; data science</p>
+    <ul>
+      <li><b>Deterministic first:</b> SQL + regex rules run before any LLM call. Only the top 30 go to agents.</li>
+      <li><b>Information barriers:</b> Extractor never sees the student. A Filter drop must quote the listing. Verifier runs on a different model and never sees the Scorer's reasoning.</li>
+      <li><b>Supervisor is code, not an LLM.</b> It checks every hand-off, allows 2 rounds max, then fails open: keeps the award, takes the conservative rating, adds a "Verify" flag.</li>
+      <li><b>Grounding gate:</b> every quote is checked word for word against the listing. One check is kept out of every prompt so the model can't game it.</li>
+    </ul>
+    <div class="say">"An agent that misbehaves can lower confidence, but it can never hide an award you're eligible for."</div>
+  </section>
+
+  <section id="stats">
+    <h2>Where the numbers come from</h2>
+    <p class="who">Stats &amp; math</p>
+    <ul>
+      <li>Agents output only categories (strong / moderate / weak). Chance, effort and expected value come from a versioned rubric in code.</li>
+      <li><b>Three-state logic:</b> pass, fail, unknown. Unknown caps certainty at 30% or 60% (by how much the listing says). Group-limited awards get their chance × 0.25.</li>
+      <li><b>Reproducible:</b> a fingerprint of profile, catalog, date, prompt and rule versions, and model. Same inputs, same answer. Responses are cached.</li>
+      <li><b>Error asymmetry, on purpose:</b> it would rather show an ineligible award than lose an eligible one. Say this out loud as a loss-function choice.</li>
+    </ul>
+  </section>
+
+  <section id="eval">
+    <h2>Evaluation</h2>
+    <p class="who">Researchers</p>
+    <p style="margin:0 0 8px">Rules-only, labeled regression corpus (real listings × made-up students):</p>
+    <div class="nums">
+      <div><strong>0</strong><span>eligible awards lost</span></div>
+      <div><strong>64</strong><span>shown</span></div>
+      <div><strong>21</strong><span>known-ineligible shown</span></div>
+    </div>
+    <ul>
+      <li>Strict "known-wrong" tests are tracked per fix and must flip when fixed.</li>
+    </ul>
+    <div class="caution"><b>Say plainly:</b> the live agents vs. single-call vs. rules comparison has not been run yet. It's the next experiment, not a result.</div>
+  </section>
+
+  <section id="trust">
+    <h2>Trust, privacy, ethics</h2>
+    <p class="who">Deans</p>
+    <ul>
+      <li>Agents see a redacted profile only. Name, location, demographics, disability and essay titles stay local. A test enforces it.</li>
+      <li>Polite scraping: robots.txt, no logins, stops on a 403. Sources that forbid automation are typed in by hand.</li>
+      <li>Never promises a win. Chance is always "an estimate". Scam screen at ingest. WCAG 2.1 AA.</li>
+    </ul>
+  </section>
+
+  <section id="demo">
+    <h2>Demo <span class="t">/demo/play</span></h2>
+    <p class="who">Everyone</p>
+    <ul>
+      <li>Replays a real recorded run. No network or API key needed, so it can't fail on stage.</li>
+      <li>Pause on <b>"Why this match"</b>: quoted evidence + the Verifier's checks prove the grounding claim.</li>
+      <li>"Behind the scenes" drawer shows the agent steps.</li>
+    </ul>
+  </section>
+
+  <section id="close">
+    <h2>Close &amp; the ask</h2>
+    <p class="who">Deans</p>
+    <ul>
+      <li><b>Open:</b> SC state programs whose rules are only in PDFs · the live baseline eval · whether an LLM should be allowed to widen a rule.</li>
+      <li><b>Ask:</b> partner with Financial Aid on General Scholarship Application data, or pilot with real students.</li>
+    </ul>
+  </section>
+
+  <section id="qa">
+    <h2>Likely questions</h2>
+    <dl>
+      <div><dt>Why not RAG / a vector store?</dt><dd>One scholarship per call with its full text in context. Nothing to retrieve.</dd></div>
+      <div><dt>Cost per run?</dt><dd>About 16–24 LLM calls, cached. Repeat runs make no new calls.</dd></div>
+      <div><dt>Why multiple agents, not one prompt?</dt><dd>Each step needs different inputs and failure rules. Small calls can be checked and reproduced; one big prompt can't.</dd></div>
+      <div><dt>What if the LLM is down?</dt><dd>Every agent has a rule-based fallback. The app still runs.</dd></div>
+      <div><dt>Hallucinated evidence?</dt><dd>Grounding gate rejects any quote not in the listing; Verifier needs a counter-quote to reject a claim.</dd></div>
+    </dl>
+  </section>
+</div>
