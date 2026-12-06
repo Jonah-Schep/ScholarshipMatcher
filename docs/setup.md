@@ -4,6 +4,145 @@ ScholarMatch runs the same way on all three systems. The only differences are ho
 how you call Python, and how you activate the virtual environment. Every command below is run from the project root
 (the folder that holds `app.py`) unless it says otherwise.
 
+## Windows: step by step for a new user
+
+Follow these steps in order. Type each command into **PowerShell** (Start menu → type "PowerShell" → open
+"Windows PowerShell") and press Enter after each one. You do not need an AI key: without one the app checks
+scholarships with its rules only.
+
+### First time only (about 10 minutes)
+
+**1. Install Git, Python and Node.js.** Skip any you already have.
+
+```powershell
+winget install Git.Git
+```
+
+```powershell
+winget install Python.Python.3.12
+```
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+```
+
+Then **close PowerShell and open a new window**, so Windows finds the new programs. Check that all three work:
+
+```powershell
+git --version
+```
+
+```powershell
+py -3 --version
+```
+
+```powershell
+node --version
+```
+
+`py -3 --version` must say 3.12 or newer. If it shows an older version, you have several versions of Python: type
+`py -3.12` in place of `py -3` in step 4. `node --version` must say v20.19 or newer.
+
+**2. Let PowerShell run the setup script.** Windows blocks scripts by default. This allows scripts on your own user
+account only. Answer `Y` if it asks.
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+**3. Download the code** into a folder called `ScholarshipMatcher` in your home folder, and go into it:
+
+```powershell
+cd $HOME
+```
+
+```powershell
+git clone https://github.com/Jonah-Schep/ScholarshipMatcher.git
+```
+
+```powershell
+cd ScholarshipMatcher
+```
+
+**4. Create a private Python environment and install the packages.** The last command takes a few minutes and
+downloads about 500 MB.
+
+```powershell
+py -3 -m venv .venv
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+After `Activate.ps1`, the prompt starts with `(.venv)`. That means the environment is on.
+
+**5. (Optional) Turn on the AI reviewers.** Skip this step to run with rules only. Otherwise make a settings file
+and fill in your key (each setting is explained inside the file):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+notepad .env
+```
+
+**6. Load the sample scholarships** (77 real listings, no internet needed):
+
+```powershell
+python scripts/load_sample.py
+```
+
+It prints a line starting with `{'rows': 77`.
+
+**7. Start the app:**
+
+```powershell
+python -m scholarmatch.serve
+```
+
+The first time, it installs the web app's packages and builds it (about a minute). Then your browser opens at
+http://127.0.0.1:8000. Leave the PowerShell window open while you use the app. To stop it, click the PowerShell
+window and press **Ctrl+C**.
+
+### Every time after that
+
+Open PowerShell and run:
+
+```powershell
+cd $HOME\ScholarshipMatcher
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+```powershell
+python -m scholarmatch.serve
+```
+
+### Getting a newer version
+
+With the environment on (step 4's `Activate.ps1`), in the `ScholarshipMatcher` folder:
+
+```powershell
+git pull
+```
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Then start the app as usual; it rebuilds the web app by itself when the code changed.
+
+If something goes wrong, see [Troubleshooting](#troubleshooting) at the end of this page. The sections below cover
+every system in more detail, plus the other ways to run ScholarMatch.
+
 ## Requirements
 
 | What | Version | Needed for |
@@ -62,7 +201,7 @@ A virtual environment (`.venv/`, already gitignored) keeps ScholarMatch's packag
 **Windows (PowerShell)**
 
 ```powershell
-py -3.12 -m venv .venv
+py -3 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```

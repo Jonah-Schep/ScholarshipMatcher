@@ -14,6 +14,8 @@ Design docs: [docs/requirements.md](docs/requirements.md) · [docs/architecture.
   in **rule-based mode**.
 
 Step-by-step install for each operating system, and fixes for common problems: **[docs/setup.md](docs/setup.md)**.
+New to this on Windows? Follow **[Windows: step by step](docs/setup.md#windows-step-by-step-for-a-new-user)**:
+every command from a fresh PC to the running app.
 
 ## Quick start
 
@@ -22,7 +24,7 @@ Create a virtual environment and install the packages.
 Windows (PowerShell):
 
 ```powershell
-py -3.12 -m venv .venv
+py -3 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
