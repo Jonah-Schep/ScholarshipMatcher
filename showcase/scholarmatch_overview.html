@@ -59,8 +59,12 @@ body { margin: 0; background: var(--frame); color: var(--ink); font-family: var(
 .lcard .face i:nth-child(2) { width: 60%; } .lcard .face i:nth-child(3) { width: 70%; }
 .lcard .tag { position: absolute; right: -10px; top: -14px; font: 700 18px/1 var(--body); padding: 8px 12px; border-radius: 999px; opacity: 0; transition: opacity .4s; }
 .lcard .tag.scam { background: var(--bad); color: #fff; }
-.lcard.dim .face { opacity: .3; }
-.lcard.scammed .tag.scam { opacity: 1; }
+.lcard .tag.noq { background: #5B6472; color: #fff; }
+.lcard.dim .face { opacity: .35; background: #EEF0F3; }
+.lcard.dim .face i { background: #C9CED6; }
+.lcard.scammed .tag.scam, .lcard.dim .tag.noq { opacity: 1; }
+/* Tagged cards sit above their neighbours so a later card never covers (or, once dimmed, half-shows) a tag. */
+.lcard.tagged { z-index: 2; }
 .lcard.fade .face { opacity: .12; } .lcard.fade .tag { opacity: 0 !important; }
 .lcard.fit .face { opacity: 1; border-color: var(--good); border-width: 4px; box-shadow: 0 10px 28px rgba(0,0,0,.16); }
 .bul { display: flex; gap: 22px; align-items: center; font: 500 40px/1.25 var(--body); }
@@ -414,11 +418,11 @@ body { margin: 0; background: var(--frame); color: var(--ink); font-family: var(
   const pile = document.getElementById("pile");
   let seed = 7;
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  const SCAM = new Set([3, 11, 17, 26, 31]), FIT = new Set([8, 19, 29]);
+  const SCAM = new Set([3, 11, 17, 26, 31]), FIT = new Set([8, 19, 29]), NOQ = new Set([9, 15, 24, 33]);
   for (let i = 0; i < 35; i++) {
     const c = document.createElement("div");
     const col = i % 7, row = Math.floor(i / 7);
-    c.className = "lcard";
+    c.className = SCAM.has(i) || NOQ.has(i) ? "lcard tagged" : "lcard";
     c.style.left = (col * 118 + rnd() * 26) + "px";
     c.style.top = (row * 100 + rnd() * 22) + "px";
     c.style.rotate = ((rnd() - 0.5) * 12).toFixed(1) + "deg";
@@ -428,7 +432,7 @@ body { margin: 0; background: var(--frame); color: var(--ink); font-family: var(
     else if (FIT.has(i)) c.dataset.flag = "fit@5.6";
     else if (i % 3 === 0) c.dataset.flag = "dim@3.7";
     if (!FIT.has(i)) c.dataset.flag2 = "fade@5.6";
-    c.innerHTML = '<div class="face"><i></i><i></i><i></i></div><span class="tag scam">Scam?</span>';
+    c.innerHTML = '<div class="face"><i></i><i></i><i></i></div>' + (SCAM.has(i) ? '<span class="tag scam">Scam?</span>' : NOQ.has(i) ? '<span class="tag noq">Not for you</span>' : '');
     pile.appendChild(c);
   }
 

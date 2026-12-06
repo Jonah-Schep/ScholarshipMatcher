@@ -64,6 +64,10 @@ git clone https://github.com/Jonah-Schep/ScholarshipMatcher.git
 cd ScholarshipMatcher
 ```
 
+Got the project as a **zip file** instead? Skip Git: right-click the zip → **Extract All…**, then in PowerShell
+`cd` into the extracted folder (the one that holds `app.py`, `README.md` and `requirements.txt`), and go on with
+step 4.
+
 **4. Create a private Python environment and install the packages.** The last command takes a few minutes and
 downloads about 500 MB.
 

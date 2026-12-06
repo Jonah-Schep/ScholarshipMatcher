@@ -19,6 +19,10 @@ every command from a fresh PC to the running app.
 
 ## Quick start
 
+Run every command from the project folder (the one that holds this README). From a zip, extract it first and open a
+terminal in the extracted folder. The zip has no `.env` and no `data/`: the app runs rule-based without a key, and
+`load_sample.py` below creates the catalog.
+
 Create a virtual environment and install the packages.
 
 Windows (PowerShell):
