@@ -315,5 +315,8 @@ all "Verify" items D1 keeps visible (group limits, SC CHE programs for profiles 
 ## Conventions
 - Developed on a Windows box (PowerShell primary; Git Bash available) and a Mac (zsh, `.venv`). Use forward-slash
   paths in code via `pathlib`.
+- The Mac's `data/scholarmatch.db` is the main catalog (2,501 rows, 20 profiles) since 2026-12-06, when it replaced
+  the Windows one. Earlier notes that say "the Windows catalog" describe that machine at the time. `data/` is not in
+  git: move a catalog between machines by copying the file (`sqlite3` backup, app stopped), never by committing it.
 - Keep modules small and typed; pydantic models are the contracts between stages.
 - User-facing text: plain language, no promises about winning; the chance is always called an estimate.
