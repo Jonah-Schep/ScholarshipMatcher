@@ -5,6 +5,8 @@ profile and essays, match runs with live progress, saved scholarships, the advis
 
 ## Run it
 
+Needs Node.js 20.19+ or 22.12+ (Vite 8's minimum) and the Python setup from [docs/setup.md](../docs/setup.md).
+
 Start the API from the project root, then the dev server from this folder:
 
 ```bash

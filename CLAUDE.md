@@ -11,7 +11,11 @@ Course showcase write-up: `showcase_summary.md` and `showcase/scholarmatch_overv
 agent roles or pipeline change.
 
 ## Commands
-- Install: `pip install -r requirements.txt`
+- Install: `pip install -r requirements.txt` (Python 3.12+; Node.js 20.19+/22.12+ only for `frontend/`). Per-OS
+  setup (Windows / macOS / Linux venv, PATH, troubleshooting) is in `docs/setup.md`; keep it and the README's
+  Requirements in step when a requirement or run command changes.
+- CI: `.github/workflows/ci.yml` runs pytest, `load_sample.py` and `npm run build` on Windows, macOS and Linux
+  (Python 3.12 and 3.14). It sets no UTF-8 override on purpose, so a Windows encoding bug fails there.
 - Tests: `python -m pytest -q` (no network or key needed; must stay green)
   - One test: `python -m pytest -q tests/test_pipeline.py::test_no_pii_reaches_agents` (or `-k <substring>`)
   - `test_units.py` = parsers, rules, rubric; `test_pipeline.py` = Supervisor end-to-end with `FakeLLM`;
@@ -30,7 +34,7 @@ agent roles or pipeline change.
 - On the Mac, `python` is not on PATH: use `.venv/bin/python` everywhere above. The venv lives only in the main
   checkout, so from a worktree under `.claude/worktrees/<name>/` use `../../../.venv/bin/python`.
 - App: `streamlit run app.py`, port 8517. Launch configs in `.claude/launch.json`: `scholarmatch` (Windows,
-  `python` on PATH) and `scholarmatch-mac` (`.venv/bin/python`).
+  `python` on PATH) and `scholarmatch-mac` (`.venv/bin/python`; the `-mac` configs work on Linux too).
 - API: `python -m scholarmatch.api` → `http://127.0.0.1:8000` (`/docs`, `/openapi.json`); launch config
   `scholarmatch-api` (Windows, bare `python`) or `scholarmatch-api-mac` (`.venv/bin/python`).
   `SM_API_HOST`, `SM_API_PORT`, `SM_API_CORS_ORIGINS` (default the Vite dev server, :5173).
@@ -73,7 +77,7 @@ agent roles or pipeline change.
   runs). See `scholarmatch/config.py`.
   Provider choice (`config.llm_provider`): explicit `SM_LLM_PROVIDER` wins, then an Anthropic key, then
   `SM_OPENAI_BASE_URL`, else offline. So with both keys in `.env`, Anthropic is used unless the provider is set.
-  The README mentions a `.env.example`, but no such file exists.
+  Every setting is listed, commented, in `.env.example` (copy to `.env`); add new ones there too.
 
 ## Pipeline (big picture)
 Ingest: scraper → `ingest/supplements.py` (hand-typed PDF rules from `manual_sources/supplements/<source>.csv`

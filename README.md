@@ -6,22 +6,60 @@ pipeline (Extractor → Filter → Scorer → Verifier) judges fit; code compute
 
 Design docs: [docs/requirements.md](docs/requirements.md) · [docs/architecture.md](docs/architecture.md)
 
+## Requirements
+
+- **Python 3.12+** on Windows, macOS or Linux.
+- **Node.js 20.19+ or 22.12+** (with npm), only for the React web app. The Streamlit app needs Python only.
+- Optional: an Anthropic API key or an OpenAI-compatible endpoint to turn the AI agents on. Without one, the app runs
+  in **rule-based mode**.
+
+Step-by-step install for each operating system, and fixes for common problems: **[docs/setup.md](docs/setup.md)**.
+
 ## Quick start
 
-```bash
-pip install -r requirements.txt
+Create a virtual environment and install the packages.
+
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Then, on any system (with the venv active, `python` is the venv's Python):
 
 ```bash
 python scripts/load_sample.py
 ```
 
 ```bash
-streamlit run app.py
+python -m scholarmatch.serve
 ```
 
 `load_sample.py` loads a small real snapshot (77 rows) with no network access so you can try the app
-immediately. With no LLM key the app runs in **rule-based mode**; add a key to turn the agents on.
+immediately. `scholarmatch.serve` builds the React web app the first time (needs Node.js), starts it and opens
+http://127.0.0.1:8000. For the Streamlit app instead, which needs no Node.js:
+
+```bash
+python -m streamlit run app.py --server.port 8517
+```
+
+With no LLM key the app runs in **rule-based mode**; copy `.env.example` to `.env` and add a key to turn the agents on.
 
 ## HTTP API (for a custom front end)
 
@@ -67,7 +105,7 @@ npm run dev
 
 Then open http://localhost:5173. See [frontend/README.md](frontend/README.md).
 
-## Configuration (`.env`, copy from `.env.example`)
+## Configuration (`.env`, copy from `.env.example`; every setting is listed there)
 
 | Setting | Purpose |
 |---|---|
